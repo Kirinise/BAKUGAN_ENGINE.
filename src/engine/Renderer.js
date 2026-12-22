@@ -1,4 +1,4 @@
-import { mat4Multiply, mat4Perspective, mat4RotationX, mat4RotationY, mat4Translation, mat4Scale } from "./Math.js";
+import { mat4Multiply, mat4Perspective, mat4RotationX, mat4RotationY, mat4RotationZ, mat4Translation, mat4Scale } from "./Math.js";
 
 const VERTEX_SHADER = `#version 300 es
 in vec3 aPosition;
