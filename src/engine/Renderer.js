@@ -153,14 +153,14 @@ export class Renderer {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.useProgram(this.program);
 
-    const viewRotation=mat4RotationX(0.62);
-    const view=mat4Multiply(viewRotation,mat4Translation(0,-1.1,-this.zoom));
+    const viewRotation=mat4RotationX(0.46);
+    const view=mat4Multiply(viewRotation,mat4Translation(0,-3.0,-this.zoom));
     const viewProjection=mat4Multiply(this.projection,view);
     const worldRotation=mat4RotationY(this.rotationY);
 
     const groundModel=mat4Multiply(
       mat4Translation(0,-1.25,0),
-      mat4Scale(32,1,32)
+      mat4Scale(12,1,12)
     );
     this.draw(this.ground,groundModel,[0.20,0.39,0.25],viewProjection);
 
