@@ -1,79 +1,14 @@
 import { Renderer } from "./engine/Renderer.js";
-
-const canvas = document.querySelector("#game");
-const status = document.querySelector("#engine-status");
-const fpsElement = document.querySelector("#fps");
-const errorElement = document.querySelector("#error");
-
-try {
-  const renderer = new Renderer(canvas);
-  status.textContent = "RENDERER ONLINE";
-
-  let dragging = false;
-  let previousX = 0;
-  let previousY = 0;
-  let frameCount = 0;
-  let lastFpsTime = performance.now();
-
-  canvas.addEventListener("pointerdown", (event) => {
-    dragging = true;
-    previousX = event.clientX;
-    previousY = event.clientY;
-    canvas.setPointerCapture(event.pointerId);
-  });
-  canvas.addEventListener("pointermove", (event) => {
-    if (!dragging) return;
-    const dx = event.clientX - previousX;
-    const dy = event.clientY - previousY;
-    previousX = event.clientX;
-    previousY = event.clientY;
-    renderer.rotationY += dx * 0.008;
-    renderer.rotationX = Math.max(-1.35, Math.min(1.35, renderer.rotationX + dy * 0.008));
-  });
-  const stopDragging = () => { dragging = false; };
-  canvas.addEventListener("pointerup", stopDragging);
-  canvas.addEventListener("pointercancel", stopDragging);
-  canvas.addEventListener("wheel", (event) => {
-    event.preventDefault();
-    renderer.zoom = Math.max(3.2, Math.min(12, renderer.zoom + event.deltaY * 0.006));
-  }, { passive: false });
-
-  let pinchDistance = null;
-  canvas.addEventListener("touchstart", (event) => {
-    if (event.touches.length === 2) {
-      const dx = event.touches[0].clientX - event.touches[1].clientX;
-      const dy = event.touches[0].clientY - event.touches[1].clientY;
-      pinchDistance = Math.hypot(dx, dy);
-    }
-  }, { passive: true });
-  canvas.addEventListener("touchmove", (event) => {
-    if (event.touches.length !== 2 || pinchDistance === null) return;
-    const dx = event.touches[0].clientX - event.touches[1].clientX;
-    const dy = event.touches[0].clientY - event.touches[1].clientY;
-    const distance = Math.hypot(dx, dy);
-    renderer.zoom = Math.max(3.2, Math.min(12, renderer.zoom + (pinchDistance - distance) * 0.018));
-    pinchDistance = distance;
-  }, { passive: true });
-  canvas.addEventListener("touchend", () => { pinchDistance = null; }, { passive: true });
-
-  const resizeObserver = new ResizeObserver(() => renderer.resize());
-  resizeObserver.observe(canvas);
-
-  function frame(now) {
-    renderer.render();
-    frameCount++;
-    if (now - lastFpsTime >= 500) {
-      const fps = Math.round(frameCount * 1000 / (now - lastFpsTime));
-      fpsElement.textContent = String(fps);
-      frameCount = 0;
-      lastFpsTime = now;
-    }
-    requestAnimationFrame(frame);
-  }
-  requestAnimationFrame(frame);
-} catch (error) {
-  status.textContent = "ENGINE ERROR";
-  errorElement.hidden = false;
-  errorElement.textContent = error instanceof Error ? error.message : String(error);
-  console.error(error);
-}
+const canvas=document.querySelector("#game"),status=document.querySelector("#engine-status"),fpsElement=document.querySelector("#fps"),errorElement=document.querySelector("#error"),formButton=document.querySelector("#form-toggle"),formLabel=document.querySelector("#form-label");
+try{
+ const renderer=new Renderer(canvas);status.textContent="RENDERER ONLINE";
+ formButton.addEventListener("click",()=>{const open=renderer.form!=="open";renderer.setForm(open?"open":"closed");formLabel.textContent=open?"OPEN BALL FORM":"CLOSED BALL FORM";formButton.textContent=open?"CLOSE BALL":"OPEN BALL";});
+ let dragging=false,px=0,py=0,frames=0,last=performance.now();
+ canvas.addEventListener("pointerdown",e=>{dragging=true;px=e.clientX;py=e.clientY;canvas.setPointerCapture(e.pointerId);});
+ canvas.addEventListener("pointermove",e=>{if(!dragging)return;renderer.rotationY+=(e.clientX-px)*.008;renderer.rotationX=Math.max(-1.3,Math.min(1.3,renderer.rotationX+(e.clientY-py)*.008));px=e.clientX;py=e.clientY;});
+ const stop=()=>dragging=false;canvas.addEventListener("pointerup",stop);canvas.addEventListener("pointercancel",stop);
+ canvas.addEventListener("wheel",e=>{e.preventDefault();renderer.zoom=Math.max(2.4,Math.min(8,renderer.zoom+e.deltaY*.005));},{passive:false});
+ let pinch=null;canvas.addEventListener("touchmove",e=>{if(e.touches.length!==2)return;const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);if(pinch!==null)renderer.zoom=Math.max(2.4,Math.min(8,renderer.zoom+(pinch-d)*.015));pinch=d;},{passive:true});canvas.addEventListener("touchend",()=>pinch=null,{passive:true});
+ new ResizeObserver(()=>renderer.resize()).observe(canvas);
+ function frame(now){renderer.render();frames++;if(now-last>=500){fpsElement.textContent=String(Math.round(frames*1000/(now-last)));frames=0;last=now;}requestAnimationFrame(frame);}requestAnimationFrame(frame);
+}catch(e){status.textContent="ENGINE ERROR";errorElement.hidden=false;errorElement.textContent=e instanceof Error?e.message:String(e);}
