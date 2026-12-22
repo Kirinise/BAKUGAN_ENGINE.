@@ -33,6 +33,15 @@ export function mat4Perspective(fovY, aspect, near, far) {
   return out;
 }
 
+export function mat4Scale(x, y, z) {
+  return new Float32Array([
+    x, 0, 0, 0,
+    0, y, 0, 0,
+    0, 0, z, 0,
+    0, 0, 0, 1
+  ]);
+}
+
 export function mat4Translation(x, y, z) {
   const out = mat4Identity();
   out[12] = x; out[13] = y; out[14] = z;
