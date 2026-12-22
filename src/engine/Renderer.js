@@ -90,7 +90,7 @@ function createShellPatch(gl, thetaRange, phiRange) {
       const pa=p0+(p1-p0)*c/columns, pb=p0+(p1-p0)*(c+1)/columns;
       const point=(t,p)=>[Math.sin(t)*Math.cos(p),Math.cos(t),Math.sin(t)*Math.sin(p)];
       const a=point(ta,pa), b=point(tb,pa), d=point(ta,pb), e=point(tb,pb);
-      for(const v of [a,b,d,d,b,e]) { positions.push(...v); normals.push(...v); }
+      for(const v of [a,d,b,d,e,b]) { positions.push(...v); normals.push(...v); }
     }
   }
   return createMesh(gl,positions,normals);
