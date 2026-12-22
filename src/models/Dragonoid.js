@@ -2,14 +2,14 @@
 // The sphere is divided into separate curved shell panels. Exact panel seams
 // and hinge locations remain provisional until checked against toy references.
 export const DRAGONOID_BALL_PARTS = [
-  { id:"upper-front-left", theta:[0.055,1.535], phi:[0.045,1.525], color:[0.82,0.12,0.045] },
-  { id:"upper-front-right", theta:[0.055,1.535], phi:[1.615,3.095], color:[0.94,0.22,0.055] },
-  { id:"upper-back-left", theta:[0.055,1.535], phi:[3.185,4.665], color:[0.88,0.16,0.045] },
-  { id:"upper-back-right", theta:[0.055,1.535], phi:[4.755,6.235], color:[0.78,0.10,0.035] },
-  { id:"lower-front-left", theta:[1.605,3.085], phi:[0.045,1.525], color:[0.92,0.24,0.055] },
-  { id:"lower-front-right", theta:[1.605,3.085], phi:[1.615,3.095], color:[0.78,0.105,0.035] },
-  { id:"lower-back-left", theta:[1.605,3.085], phi:[3.185,4.665], color:[0.86,0.15,0.04] },
-  { id:"lower-back-right", theta:[1.605,3.085], phi:[4.755,6.235], color:[0.96,0.29,0.065] }
+  { id:"upper-front-left", theta:[0.025,1.575], phi:[0.015,1.585], color:[0.82,0.12,0.045] },
+  { id:"upper-front-right", theta:[0.025,1.575], phi:[1.555,3.155], color:[0.94,0.22,0.055] },
+  { id:"upper-back-left", theta:[0.025,1.575], phi:[3.125,4.725], color:[0.88,0.16,0.045] },
+  { id:"upper-back-right", theta:[0.025,1.575], phi:[4.695,6.265], color:[0.78,0.10,0.035] },
+  { id:"lower-front-left", theta:[1.565,3.116], phi:[0.015,1.585], color:[0.92,0.24,0.055] },
+  { id:"lower-front-right", theta:[1.565,3.116], phi:[1.555,3.155], color:[0.78,0.105,0.035] },
+  { id:"lower-back-left", theta:[1.565,3.116], phi:[3.125,4.725], color:[0.86,0.15,0.04] },
+  { id:"lower-back-right", theta:[1.565,3.116], phi:[4.695,6.265], color:[0.96,0.29,0.065] }
 ];
 
 export const DRAGONOID_RIG = {
