@@ -1,4 +1,4 @@
-import { mat4Multiply, mat4Perspective, mat4RotationX, mat4RotationY, mat4Translation } from "./Math.js";
+import { mat4Multiply, mat4Perspective, mat4RotationX, mat4RotationY, mat4Translation, mat4Scale } from "./Math.js";
 
 const VERTEX_SHADER = `#version 300 es
 in vec3 aPosition;
@@ -6,10 +6,7 @@ in vec3 aNormal;
 uniform mat4 uMvp;
 uniform mat4 uModel;
 out vec3 vNormal;
-out vec3 vPosition;
 void main() {
-  vec4 worldPosition = uModel * vec4(aPosition, 1.0);
-  vPosition = worldPosition.xyz;
   vNormal = mat3(uModel) * aNormal;
   gl_Position = uMvp * vec4(aPosition, 1.0);
 }`;
@@ -17,17 +14,14 @@ void main() {
 const FRAGMENT_SHADER = `#version 300 es
 precision highp float;
 in vec3 vNormal;
-in vec3 vPosition;
 uniform vec3 uColor;
 out vec4 outColor;
 void main() {
   vec3 normal = normalize(vNormal);
-  vec3 lightDirection = normalize(vec3(-0.45, 0.8, 0.65));
+  vec3 lightDirection = normalize(vec3(-0.45, 0.85, 0.55));
   float diffuse = max(dot(normal, lightDirection), 0.0);
-  float lighting = 0.32 + diffuse * 0.78;
-  float rim = pow(1.0 - max(dot(normal, normalize(vec3(0.0, 0.0, 1.0))), 0.0), 3.0);
-  vec3 color = uColor * lighting + vec3(0.10, 0.035, 0.02) * rim;
-  outColor = vec4(color, 1.0);
+  float lighting = 0.42 + diffuse * 0.68;
+  outColor = vec4(uColor * lighting, 1.0);
 }`;
 
 function compileShader(gl, type, source) {
@@ -35,7 +29,7 @@ function compileShader(gl, type, source) {
   gl.shaderSource(shader, source);
   gl.compileShader(shader);
   if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    const message = gl.getShaderInfoLog(shader) || "Unknown shader compilation error";
+    const message = gl.getShaderInfoLog(shader) || "Shader compilation failed";
     gl.deleteShader(shader);
     throw new Error(message);
   }
@@ -52,30 +46,14 @@ function createProgram(gl) {
   gl.deleteShader(vertex);
   gl.deleteShader(fragment);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    const message = gl.getProgramInfoLog(program) || "Unknown program link error";
+    const message = gl.getProgramInfoLog(program) || "Program linking failed";
     gl.deleteProgram(program);
     throw new Error(message);
   }
   return program;
 }
 
-function createCubeGeometry(gl) {
-  const faces = [
-    { n: [0, 0, 1],  v: [[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]] },
-    { n: [0, 0,-1],  v: [[1,-1,-1],[-1,-1,-1],[-1,1,-1],[1,1,-1]] },
-    { n: [1, 0, 0],  v: [[1,-1,1],[1,-1,-1],[1,1,-1],[1,1,1]] },
-    { n: [-1,0, 0],  v: [[-1,-1,-1],[-1,-1,1],[-1,1,1],[-1,1,-1]] },
-    { n: [0, 1, 0],  v: [[-1,1,1],[1,1,1],[1,1,-1],[-1,1,-1]] },
-    { n: [0,-1, 0],  v: [[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1]] }
-  ];
-  const positions = [], normals = [];
-  for (const face of faces) {
-    const order = [0, 1, 2, 0, 2, 3];
-    for (const index of order) {
-      positions.push(...face.v[index]);
-      normals.push(...face.n);
-    }
-  }
+function createMesh(gl, positions, normals) {
   const vao = gl.createVertexArray();
   gl.bindVertexArray(vao);
 
@@ -94,7 +72,29 @@ function createCubeGeometry(gl) {
   gl.vertexAttribPointer(normalLocation, 3, gl.FLOAT, false, 0, 0);
 
   gl.bindVertexArray(null);
-  return { vao, positionBuffer, normalBuffer, count: positions.length / 3 };
+  return { vao, buffers: [positionBuffer, normalBuffer], count: positions.length / 3 };
+}
+
+function createCube(gl) {
+  const faces = [
+    { n:[0,0,1], v:[[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]] },
+    { n:[0,0,-1], v:[[1,-1,-1],[-1,-1,-1],[-1,1,-1],[1,1,-1]] },
+    { n:[1,0,0], v:[[1,-1,1],[1,-1,-1],[1,1,-1],[1,1,1]] },
+    { n:[-1,0,0], v:[[-1,-1,-1],[-1,-1,1],[-1,1,1],[-1,1,-1]] },
+    { n:[0,1,0], v:[[-1,1,1],[1,1,1],[1,1,-1],[-1,1,-1]] },
+    { n:[0,-1,0], v:[[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1]] }
+  ];
+  const positions=[], normals=[];
+  for (const face of faces) for (const i of [0,1,2,0,2,3]) {
+    positions.push(...face.v[i]); normals.push(...face.n);
+  }
+  return createMesh(gl, positions, normals);
+}
+
+function createGround(gl) {
+  const positions = [-1,0,1, 1,0,1, 1,0,-1, -1,0,1, 1,0,-1, -1,0,-1];
+  const normals = [0,1,0, 0,1,0, 0,1,0, 0,1,0, 0,1,0, 0,1,0];
+  return createMesh(gl, positions, normals);
 }
 
 export class Renderer {
@@ -112,52 +112,72 @@ export class Renderer {
       model: gl.getUniformLocation(this.program, "uModel"),
       color: gl.getUniformLocation(this.program, "uColor")
     };
-    this.geometry = createCubeGeometry(gl);
-    this.rotationX = -0.28;
-    this.rotationY = 0.55;
-    this.zoom = 6.2;
-    this.projection = mat4Perspective(Math.PI / 4, 1, 0.1, 100);
+    this.cube = createCube(gl);
+    this.ground = createGround(gl);
+    this.rotationX = -0.22;
+    this.rotationY = 0.35;
+    this.zoom = 7.5;
+    this.projection = mat4Perspective(Math.PI / 3, 1, 0.1, 250);
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
     gl.enable(gl.CULL_FACE);
     gl.cullFace(gl.BACK);
-    gl.clearColor(0.025, 0.045, 0.08, 1);
+    gl.clearColor(0.48, 0.68, 0.82, 1);
     this.resize();
   }
 
   resize() {
-    const gl = this.gl;
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    const width = Math.max(1, Math.floor(this.canvas.clientWidth * dpr));
-    const height = Math.max(1, Math.floor(this.canvas.clientHeight * dpr));
-    if (this.canvas.width !== width || this.canvas.height !== height) {
-      this.canvas.width = width;
-      this.canvas.height = height;
+    const gl=this.gl;
+    const dpr=Math.min(window.devicePixelRatio || 1, 1.5);
+    const width=Math.max(1,Math.floor(this.canvas.clientWidth*dpr));
+    const height=Math.max(1,Math.floor(this.canvas.clientHeight*dpr));
+    if(this.canvas.width!==width || this.canvas.height!==height) {
+      this.canvas.width=width; this.canvas.height=height;
     }
-    gl.viewport(0, 0, width, height);
-    this.projection = mat4Perspective(Math.PI / 4, width / height, 0.1, 100);
+    gl.viewport(0,0,width,height);
+    this.projection=mat4Perspective(Math.PI/3,width/height,0.1,250);
+  }
+
+  draw(mesh, model, color, viewProjection) {
+    const gl=this.gl;
+    const mvp=mat4Multiply(viewProjection,model);
+    gl.uniformMatrix4fv(this.locations.mvp,false,mvp);
+    gl.uniformMatrix4fv(this.locations.model,false,model);
+    gl.uniform3f(this.locations.color,color[0],color[1],color[2]);
+    gl.bindVertexArray(mesh.vao);
+    gl.drawArrays(gl.TRIANGLES,0,mesh.count);
   }
 
   render() {
-    const gl = this.gl;
+    const gl=this.gl;
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    const model = mat4Multiply(mat4RotationY(this.rotationY), mat4RotationX(this.rotationX));
-    const view = mat4Translation(0, 0, -this.zoom);
-    const mvp = mat4Multiply(this.projection, mat4Multiply(view, model));
     gl.useProgram(this.program);
-    gl.uniformMatrix4fv(this.locations.mvp, false, mvp);
-    gl.uniformMatrix4fv(this.locations.model, false, model);
-    gl.uniform3f(this.locations.color, 0.92, 0.24, 0.10);
-    gl.bindVertexArray(this.geometry.vao);
-    gl.drawArrays(gl.TRIANGLES, 0, this.geometry.count);
+
+    const viewRotation=mat4RotationX(0.62);
+    const view=mat4Multiply(viewRotation,mat4Translation(0,-1.1,-this.zoom));
+    const viewProjection=mat4Multiply(this.projection,view);
+    const worldRotation=mat4RotationY(this.rotationY);
+
+    const groundModel=mat4Multiply(
+      mat4Translation(0,-1.25,0),
+      mat4Scale(32,1,32)
+    );
+    this.draw(this.ground,groundModel,[0.20,0.39,0.25],viewProjection);
+
+    const cubeModel=mat4Multiply(
+      mat4Multiply(worldRotation,mat4RotationX(this.rotationX)),
+      mat4Multiply(mat4Translation(0,-0.15,0),mat4Scale(0.55,0.55,0.55))
+    );
+    this.draw(this.cube,cubeModel,[0.94,0.25,0.09],viewProjection);
     gl.bindVertexArray(null);
   }
 
   destroy() {
-    const gl = this.gl;
-    gl.deleteBuffer(this.geometry.positionBuffer);
-    gl.deleteBuffer(this.geometry.normalBuffer);
-    gl.deleteVertexArray(this.geometry.vao);
+    const gl=this.gl;
+    for(const mesh of [this.cube,this.ground]) {
+      for(const buffer of mesh.buffers) gl.deleteBuffer(buffer);
+      gl.deleteVertexArray(mesh.vao);
+    }
     gl.deleteProgram(this.program);
   }
 }
