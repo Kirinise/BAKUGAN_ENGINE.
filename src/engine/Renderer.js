@@ -1,4 +1,5 @@
 import { mat4Multiply, mat4Perspective, mat4RotationX, mat4RotationY, mat4RotationZ, mat4Translation, mat4Scale } from "./Math.js";
+import { DRAGONOID_PARTS } from "../models/Dragonoid.js";
 
 const VERTEX_SHADER = `#version 300 es
 in vec3 aPosition;
@@ -164,11 +165,18 @@ export class Renderer {
     );
     this.draw(this.ground,groundModel,[0.20,0.39,0.25],viewProjection);
 
-    const cubeModel=mat4Multiply(
-      mat4Multiply(worldRotation,mat4RotationX(this.rotationX)),
-      mat4Multiply(mat4Translation(0,-0.15,0),mat4Scale(0.55,0.55,0.55))
-    );
-    this.draw(this.cube,cubeModel,[0.94,0.25,0.09],viewProjection);
+    const modelRotation = mat4Multiply(worldRotation,mat4RotationX(this.rotationX));
+    for (const part of DRAGONOID_PARTS) {
+      const [x,y,z] = part.position;
+      const [sx,sy,sz] = part.scale;
+      const [rx,ry,rz] = part.rotation || [0,0,0];
+      const localRotation = mat4Multiply(mat4RotationY(ry),mat4Multiply(mat4RotationX(rx),mat4RotationZ(rz)));
+      const localModel = mat4Multiply(
+        mat4Translation(x,y,z),
+        mat4Multiply(localRotation,mat4Scale(sx,sy,sz))
+      );
+      this.draw(this.cube,mat4Multiply(modelRotation,localModel),part.color,viewProjection);
+    }
     gl.bindVertexArray(null);
   }
 
