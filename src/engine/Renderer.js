@@ -22,10 +22,28 @@ function ellipsoid(gl){const p=[],n=[],lat=28,lon=36;const v=(a,b)=>[Math.cos(a)
 function taper(gl){const p=[],n=[],steps=28,rings=[[0,.88],[.22,.82],[.72,.34],[1,.025]];for(let j=0;j<rings.length-1;j++)for(let i=0;i<steps;i++){const a=2*Math.PI*i/steps,b=2*Math.PI*(i+1)/steps,[y0,r0]=rings[j],[y1,r1]=rings[j+1],v=(y,t,r)=>[Math.cos(t)*r,y*2-1,Math.sin(t)*r],A=v(y0,a,r0),B=v(y1,a,r1),C=v(y0,b,r0),D=v(y1,b,r1);for(const q of [A,C,B,C,D,B]){p.push(...q);const z=[q[0],.3,q[2]],m=Math.hypot(...z);n.push(z[0]/m,z[1]/m,z[2]/m);}}return mesh(gl,p,n);}
 function shell(gl){const p=[],n=[],rows=24,cols=32,lat0=-.82,lat1=.82,lon0=-1.12,lon1=1.12;const v=(a,b)=>[Math.cos(a)*Math.cos(b),Math.sin(a),Math.cos(a)*Math.sin(b)];for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){const a=lat0+(lat1-lat0)*y/rows,b=lat0+(lat1-lat0)*(y+1)/rows,c=lon0+(lon1-lon0)*x/cols,d=lon0+(lon1-lon0)*(x+1)/cols,A=v(a,c),B=v(b,c),C=v(a,d),D=v(b,d);for(const q of [A,B,C,C,B,D]){p.push(...q);n.push(...q);}}return mesh(gl,p,n);}
 // Swept, tapered curved armor fin. The outer edge rises and curls slightly backward.
-function wingPanel(gl){const p=[],n=[],rows=12,cols=20;const point=(u,v)=>{const x=(u-.5)*2*(1-.38*v),y=v*.72+0.12*Math.sin(u*Math.PI)*v,z=.18*Math.sin(v*Math.PI*.85)+.12*v+(u-.5)*.10;return[x,y,z];};for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){const u=x/cols,U=(x+1)/cols,v=y/rows,V=(y+1)/rows,A=point(u,v),B=point(U,v),C=point(u,V),D=point(U,V);for(const q of [A,B,C,B,D,C]){p.push(...q);n.push(0,0.25,1);}}return mesh(gl,p,n);}
+function wingPanel(gl){
+ const p=[],n=[],outline=[[0,-.50,0],[.28,-.34,0],[.78,-.18,0],[1,.22,0],[.55,.16,0],[.30,.50,0],[.05,.42,0],[-.12,.12,0]];
+ const thickness=.075;
+ const normal=(a,b,c)=>{const ab=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],ac=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],q=[ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]],l=Math.hypot(...q)||1;return q.map(v=>v/l);};
+ const tri=(a,b,c)=>{const no=normal(a,b,c);for(const q of [a,b,c]){p.push(...q);n.push(...no);}};
+ const top=outline.map(([x,y])=>[x,y,thickness]),bot=outline.map(([x,y])=>[x,y,-thickness]);
+ for(let i=1;i<outline.length-1;i++){tri(top[0],top[i],top[i+1]);tri(bot[0],bot[i+1],bot[i]);}
+ for(let i=0;i<outline.length;i++){const j=(i+1)%outline.length;tri(top[i],bot[i],top[j]);tri(top[j],bot[i],bot[j]);}
+ return mesh(gl,p,n);
+}
+function dragonHead(gl){
+ const p=[],n=[];
+ const sections=[{z:-.55,w:.28,h:.24,y:0},{z:-.12,w:.42,h:.34,y:.04},{z:.22,w:.32,h:.25,y:.02},{z:.62,w:.19,h:.15,y:-.04},{z:.92,w:.10,h:.09,y:-.10},{z:1.04,w:.015,h:.025,y:-.10}];
+ const sides=16, rings=[];
+ for(const s of sections){const ring=[];for(let i=0;i<sides;i++){const a=2*Math.PI*i/sides;ring.push([Math.cos(a)*s.w,s.y+Math.sin(a)*s.h,s.z]);}rings.push(ring);}
+ const tri=(a,b,c)=>{const ab=a.map((v,i)=>b[i]-v),ac=a.map((v,i)=>c[i]-v),q=[ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]],l=Math.hypot(...q)||1;for(const v of [a,b,c]){p.push(...v);n.push(...q.map(x=>x/l));}};
+ for(let r=0;r<rings.length-1;r++)for(let i=0;i<sides;i++){const j=(i+1)%sides,A=rings[r][i],B=rings[r][j],C=rings[r+1][i],D=rings[r+1][j];tri(A,B,C);tri(B,D,C);}
+ return mesh(gl,p,n);
+}
 function plate(gl){const p=[],n=[];const faces=[[[ -.5,-.5,.5],[.5,-.5,.5],[.5,.5,.5],[-.5,.5,.5],[0,0,1]],[[.5,-.5,-.5],[-.5,-.5,-.5],[-.5,.5,-.5],[.5,.5,-.5],[0,0,-1]],[[.5,-.5,.5],[.5,-.5,-.5],[.5,.5,-.5],[.5,.5,.5],[1,0,0]],[[-.5,-.5,-.5],[-.5,-.5,.5],[-.5,.5,.5],[-.5,.5,-.5],[-1,0,0]],[[ -.5,.5,.5],[.5,.5,.5],[.5,.5,-.5],[-.5,.5,-.5],[0,1,0]],[[-.5,-.5,-.5],[.5,-.5,-.5],[.5,-.5,.5],[-.5,-.5,.5],[0,-1,0]]];for(const [a,b,c,d,no] of faces){pushTri(p,n,a,b,c,no);pushTri(p,n,a,c,d,no);}return mesh(gl,p,n);}
 export class Renderer{
- constructor(canvas){this.canvas=canvas;this.gl=canvas.getContext("webgl2",{alpha:false,antialias:true,depth:true});if(!this.gl)throw new Error("WebGL 2 is unavailable.");const gl=this.gl;this.program=program(gl);gl.useProgram(this.program);this.loc={mvp:gl.getUniformLocation(this.program,"uMvp"),model:gl.getUniformLocation(this.program,"uModel"),color:gl.getUniformLocation(this.program,"uColor")};this.meshes={ellipsoid:ellipsoid(gl),taper:taper(gl),shell:shell(gl),wingPanel:wingPanel(gl),plate:plate(gl)};this.form="closed";this.rotationX=-.12;this.rotationY=.42;this.zoom=3.9;this.projection=mat4Perspective(Math.PI/4,1,.1,100);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);gl.clearColor(.055,.075,.12,1);this.resize();}
+ constructor(canvas){this.canvas=canvas;this.gl=canvas.getContext("webgl2",{alpha:false,antialias:true,depth:true});if(!this.gl)throw new Error("WebGL 2 is unavailable.");const gl=this.gl;this.program=program(gl);gl.useProgram(this.program);this.loc={mvp:gl.getUniformLocation(this.program,"uMvp"),model:gl.getUniformLocation(this.program,"uModel"),color:gl.getUniformLocation(this.program,"uColor")};this.meshes={ellipsoid:ellipsoid(gl),taper:taper(gl),shell:shell(gl),wingPanel:wingPanel(gl),dragonHead:dragonHead(gl),plate:plate(gl)};this.form="closed";this.rotationX=-.12;this.rotationY=.42;this.zoom=3.9;this.projection=mat4Perspective(Math.PI/4,1,.1,100);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);gl.clearColor(.055,.075,.12,1);this.resize();}
  resize(){const gl=this.gl,dpr=Math.min(devicePixelRatio||1,1.5),w=Math.max(1,Math.floor(this.canvas.clientWidth*dpr)),h=Math.max(1,Math.floor(this.canvas.clientHeight*dpr));this.canvas.width=w;this.canvas.height=h;gl.viewport(0,0,w,h);this.projection=mat4Perspective(Math.PI/4,w/h,.1,100);}
  draw(m,model,color,vp){const gl=this.gl;gl.uniformMatrix4fv(this.loc.mvp,false,mat4Multiply(vp,model));gl.uniformMatrix4fv(this.loc.model,false,model);gl.uniform3f(this.loc.color,...color);gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,m.count);}
  setForm(form){this.form=form==="open"?"open":"closed";}
