@@ -1,64 +1,40 @@
-// Classic Pyrus Dragonoid — first coherent anime-inspired mechanical toy blockout.
-// Exactly two states: Closed Ball Form and Open Ball Form.
-// Parts are separate rigid components. Geometry is procedural placeholder geometry,
-// deliberately organized by recognizable toy component rather than organic anatomy.
-const part=(id,shape,position,scale,color,rotation=[0,0,0],extra={})=>({id,shape,position,scale,color,rotation,...extra});
-
-const RED=[0.78,0.055,0.035], RED_LIGHT=[0.94,0.105,0.055], RED_DARK=[0.48,0.025,0.02];
-const GOLD=[1.0,0.52,0.055], GOLD_LIGHT=[1.0,0.69,0.16], METAL=[0.22,0.25,0.29];
-
+// Classic Pyrus Dragonoid — readable open-form reconstruction pass.
+// Anime silhouette is the design authority; the printable Ultimate Dragonoid reference informs mechanical grouping only.
+const part=(id,shape,position,scale,color,rotation=[0,0,0])=>({id,shape,position,scale,color,rotation});
+const RED=[0.78,0.055,0.035], RED_LIGHT=[0.94,0.105,0.055], RED_DARK=[0.43,0.025,0.02], GOLD=[1,0.52,0.055], GOLD_LIGHT=[1,0.70,0.18], METAL=[0.22,0.25,0.29];
 export const DRAGONOID_CLOSED_PARTS=[
-  part("inner-spherical-core","ellipsoid",[0,0,0],[0.76,0.76,0.76],RED_DARK),
-  // Overlapping curved shell plates form one compact ball; the seams remain visible.
-  part("front-upper-shell","shell",[0,0,0.02],[0.79,0.79,0.79],RED_LIGHT,[0,0,0]),
-  part("rear-shell","shell",[0,0,-0.01],[0.79,0.79,0.79],RED,[0,Math.PI,0]),
-  part("left-shell","shell",[0,0,0],[0.79,0.79,0.79],RED,[0,-Math.PI/2,0]),
-  part("right-shell","shell",[0,0,0],[0.79,0.79,0.79],RED_LIGHT,[0,Math.PI/2,0]),
-  part("top-shell","shell",[0,0,0],[0.79,0.79,0.79],RED_LIGHT,[-Math.PI/2,0,0]),
-  part("bottom-shell","shell",[0,0,0],[0.79,0.79,0.79],RED_DARK,[Math.PI/2,0,0]),
-  part("front-lock","ellipsoid",[0,0.03,0.79],[0.13,0.11,0.045],GOLD),
-  part("pyrus-emblem","ellipsoid",[0,-0.29,0.755],[0.12,0.12,0.025],GOLD_LIGHT)
-];
-
+part("closed-core","ellipsoid",[0,0,0],[0.72,0.72,0.72],RED_DARK),
+part("closed-front-shell","shell",[0,0,0.015],[0.75,0.75,0.75],RED_LIGHT),
+part("closed-rear-shell","shell",[0,0,-0.01],[0.75,0.75,0.75],RED,[0,Math.PI,0]),
+part("closed-left-shell","shell",[0,0,0],[0.75,0.75,0.75],RED,[0,-Math.PI/2,0]),
+part("closed-right-shell","shell",[0,0,0],[0.75,0.75,0.75],RED_LIGHT,[0,Math.PI/2,0]),
+part("closed-top-shell","shell",[0,0,0],[0.75,0.75,0.75],RED_LIGHT,[-Math.PI/2,0,0]),
+part("closed-bottom-shell","shell",[0,0,0],[0.75,0.75,0.75],RED_DARK,[Math.PI/2,0,0]),
+part("closed-latch","ellipsoid",[0,0.02,0.755],[0.13,0.10,0.045],GOLD),
+part("closed-pyrus-mark","ellipsoid",[0,-0.28,0.72],[0.11,0.11,0.025],GOLD_LIGHT)];
+// Open layout: central chassis, head toward +Z, tail toward -Z; bilateral parts mirrored across X=0.
 export const DRAGONOID_OPEN_PARTS=[
-  // Central horizontal toy chassis and its layered deck.
-  part("lower-chassis","ellipsoid",[0,-0.22,0.02],[0.60,0.29,0.48],RED_DARK),
-  part("upper-deck","ellipsoid",[0,-0.045,0.07],[0.58,0.105,0.48],RED),
-  part("front-bumper","ellipsoid",[0,-0.16,0.47],[0.47,0.16,0.12],RED_LIGHT,[0.12,0,0]),
-  part("rear-hinge-bridge","taper",[0,0.12,-0.12],[0.15,0.43,0.15],METAL,[-0.18,0,0]),
-  // Large upright rear shell: the characteristic arched back of the opened Bakugan.
-  part("rear-arched-shell","shell",[0,0.48,-0.23],[0.86,0.91,0.86],RED_LIGHT,[-0.10,0,0]),
-  part("rear-inner-shell","shell",[0,0.48,-0.205],[0.70,0.76,0.70],RED_DARK,[-0.10,0,0]),
-  // Side wings unfold horizontally. Their inner gold inserts echo the anime's triangular markings.
-  part("left-wing-shell","wingPanel",[-0.66,0.04,0.02],[0.78,0.92,0.86],[0.84,0.065,0.035],[0.12,0,-1.16]),
-  part("right-wing-shell","wingPanel",[0.66,0.04,0.02],[0.78,0.92,0.86],RED_LIGHT,[0.12,0,1.16]),
-  part("left-wing-joint","ellipsoid",[-0.43,-0.02,0.08],[0.12,0.12,0.13],METAL),
-  part("left-wing-hinge-cover","plate",[-0.46,0.06,0.10],[0.17,0.20,0.09],METAL,[0,0,-0.18]),
-  part("right-wing-joint","ellipsoid",[0.43,-0.02,0.08],[0.12,0.12,0.13],METAL),
-  part("right-wing-hinge-cover","plate",[0.46,0.06,0.10],[0.17,0.20,0.09],METAL,[0,0,0.18]),
-  // Front shell panel curves down over the chassis.
-  part("front-lower-shell","shell",[0,-0.25,0.36],[0.70,0.55,0.70],[0.72,0.035,0.025],[1.18,0,0]),
-  // Two folded support/foot panels are toy plates, not separate legs or a humanoid body.
-  part("left-support-panel","taper",[-0.30,-0.53,0.12],[0.22,0.35,0.20],RED_LIGHT,[-0.18,0,-0.20]),
-  part("right-support-panel","taper",[0.30,-0.53,0.12],[0.22,0.35,0.20],RED_LIGHT,[-0.18,0,0.20]),
-  part("left-support-inset","taper",[-0.30,-0.55,0.245],[0.105,0.24,0.045],GOLD,[-0.18,0,-0.20]),
-  part("right-support-inset","taper",[0.30,-0.55,0.245],[0.105,0.24,0.045],GOLD,[-0.18,0,0.20]),
-  // Raised center latch and mechanical details.
-  part("center-lock","taper",[0,0.12,0.42],[0.14,0.25,0.13],RED_LIGHT,[-0.24,0,0]),
-  part("center-lock-tip","ellipsoid",[0,0.23,0.48],[0.09,0.08,0.07],GOLD),
-  part("left-deck-rail","taper",[-0.22,0.015,0.43],[0.035,0.035,0.24],METAL,[0.12,0,-0.04]),
-  part("right-deck-rail","taper",[0.22,0.015,0.43],[0.035,0.035,0.24],METAL,[0.12,0,0.04]),
-  // Small gold inserts along the inner edges of the wings.
-  part("left-wing-marking","taper",[-0.76,0.13,0.30],[0.11,0.19,0.055],GOLD,[0,0,-0.30]),
-  part("right-wing-marking","taper",[0.76,0.13,0.30],[0.11,0.19,0.055],GOLD,[0,0,0.30])
-];
-
-export const DRAGONOID_RIG={
-  name:"Classic Pyrus Dragonoid",
-  source:"Season 1 anime reference images supplied in conversation",
-  stage:"structured mechanical toy blockout with custom swept wing panels and metallic hinge details — still subject to visual review",
-  forms:["closed-ball","open-ball"],
-  closedParts:DRAGONOID_CLOSED_PARTS,
-  openParts:DRAGONOID_OPEN_PARTS,
-  mechanism:"The same toy shell components are represented in both forms. Current preview is a shape/layout blockout; animated hinge transforms and exact anime panel geometry are not yet complete."
-};
+part("central-chassis","ellipsoid",[0,-0.20,0],[0.47,0.24,0.62],RED_DARK),
+part("chest-armor","ellipsoid",[0,-0.015,0.30],[0.40,0.22,0.34],RED_LIGHT),
+part("neck-assembly","taper",[0,0.12,0.47],[0.23,0.28,0.25],RED,[0.42,0,0]),
+part("dragon-head","dragonHead",[0,0.29,0.70],[0.34,0.34,0.40],RED_LIGHT,[0.10,0,0]),
+part("left-horn","taper",[-0.20,0.52,0.67],[0.09,0.25,0.09],GOLD,[-0.25,0,-0.30]),
+part("right-horn","taper",[0.20,0.52,0.67],[0.09,0.25,0.09],GOLD,[-0.25,0,0.30]),
+part("tail-root","taper",[0,-0.06,-0.48],[0.18,0.40,0.18],RED,[1.10,0,0]),
+part("tail-fin","wingPanel",[0,0.12,-0.80],[0.26,0.48,0.14],RED_LIGHT,[0.18,0,0]),
+part("left-wing-main","wingPanel",[-0.57,0.16,-0.10],[0.72,0.66,0.18],RED_LIGHT,[0.05,0,-0.10]),
+part("right-wing-main","wingPanel",[0.57,0.16,-0.10],[0.72,0.66,0.18],RED_LIGHT,[0.05,0,0.10]),
+part("left-wing-inner","wingPanel",[-0.38,0.05,-0.02],[0.43,0.43,0.13],RED,[0.02,0,-0.08]),
+part("right-wing-inner","wingPanel",[0.38,0.05,-0.02],[0.43,0.43,0.13],RED,[0.02,0,0.08]),
+part("left-wing-mark","taper",[-0.67,0.22,0.015],[0.075,0.23,0.035],GOLD,[0,0,-0.20]),
+part("right-wing-mark","taper",[0.67,0.22,0.015],[0.075,0.23,0.035],GOLD,[0,0,0.20]),
+part("left-front-limb","taper",[-0.27,-0.43,0.30],[0.16,0.34,0.17],RED_LIGHT,[-0.30,0,-0.16]),
+part("right-front-limb","taper",[0.27,-0.43,0.30],[0.16,0.34,0.17],RED_LIGHT,[-0.30,0,0.16]),
+part("left-rear-limb","taper",[-0.28,-0.42,-0.32],[0.17,0.32,0.18],RED,[-0.25,0,-0.18]),
+part("right-rear-limb","taper",[0.28,-0.42,-0.32],[0.17,0.32,0.18],RED,[-0.25,0,0.18]),
+part("left-foot-plate","plate",[-0.28,-0.61,0.40],[0.23,0.09,0.25],RED_DARK,[0.10,0,-0.10]),
+part("right-foot-plate","plate",[0.28,-0.61,0.40],[0.23,0.09,0.25],RED_DARK,[0.10,0,0.10]),
+part("left-wing-pivot","ellipsoid",[-0.34,0.04,-0.06],[0.09,0.09,0.09],METAL),
+part("right-wing-pivot","ellipsoid",[0.34,0.04,-0.06],[0.09,0.09,0.09],METAL),
+part("front-lock","plate",[0,-0.03,0.56],[0.13,0.10,0.08],GOLD_LIGHT)];
+export const DRAGONOID_RIG={name:"Classic Pyrus Dragonoid",source:"Season 1 anime design; ArtStation BAKUGAN - DRAGO used only as mechanical construction reference",stage:"open-form silhouette and bilateral layout rebuild; prototype pending browser review",forms:["closed-ball","open-ball"],closedParts:DRAGONOID_CLOSED_PARTS,openParts:DRAGONOID_OPEN_PARTS,mechanism:"Centered chassis, forward head, rear tail, paired wings and paired lower assemblies. Shared closed/open part identity and animated hinge transforms remain future work."};
