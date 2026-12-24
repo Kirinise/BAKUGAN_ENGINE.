@@ -30,10 +30,12 @@ export const DRAGONOID_OPEN_PARTS=[
   part("rear-arched-shell","shell",[0,0.48,-0.23],[0.86,0.91,0.86],RED_LIGHT,[-0.10,0,0]),
   part("rear-inner-shell","shell",[0,0.48,-0.205],[0.70,0.76,0.70],RED_DARK,[-0.10,0,0]),
   // Side wings unfold horizontally. Their inner gold inserts echo the anime's triangular markings.
-  part("left-wing-shell","shell",[-0.66,0.04,0.02],[0.77,0.62,0.77],[0.84,0.065,0.035],[0.12,0,-1.16]),
-  part("right-wing-shell","shell",[0.66,0.04,0.02],[0.77,0.62,0.77],RED_LIGHT,[0.12,0,1.16]),
+  part("left-wing-shell","wingPanel",[-0.66,0.04,0.02],[0.78,0.92,0.86],[0.84,0.065,0.035],[0.12,0,-1.16]),
+  part("right-wing-shell","wingPanel",[0.66,0.04,0.02],[0.78,0.92,0.86],RED_LIGHT,[0.12,0,1.16]),
   part("left-wing-joint","ellipsoid",[-0.43,-0.02,0.08],[0.12,0.12,0.13],METAL),
+  part("left-wing-hinge-cover","plate",[-0.46,0.06,0.10],[0.17,0.20,0.09],METAL,[0,0,-0.18]),
   part("right-wing-joint","ellipsoid",[0.43,-0.02,0.08],[0.12,0.12,0.13],METAL),
+  part("right-wing-hinge-cover","plate",[0.46,0.06,0.10],[0.17,0.20,0.09],METAL,[0,0,0.18]),
   // Front shell panel curves down over the chassis.
   part("front-lower-shell","shell",[0,-0.25,0.36],[0.70,0.55,0.70],[0.72,0.035,0.025],[1.18,0,0]),
   // Two folded support/foot panels are toy plates, not separate legs or a humanoid body.
@@ -54,7 +56,7 @@ export const DRAGONOID_OPEN_PARTS=[
 export const DRAGONOID_RIG={
   name:"Classic Pyrus Dragonoid",
   source:"Season 1 anime reference images supplied in conversation",
-  stage:"structured mechanical toy blockout — proportions and panel curvature still subject to visual review",
+  stage:"structured mechanical toy blockout with custom swept wing panels and metallic hinge details — still subject to visual review",
   forms:["closed-ball","open-ball"],
   closedParts:DRAGONOID_CLOSED_PARTS,
   openParts:DRAGONOID_OPEN_PARTS,
