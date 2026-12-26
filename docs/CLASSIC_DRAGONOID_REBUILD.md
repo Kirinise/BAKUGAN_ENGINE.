@@ -1,25 +1,31 @@
-# Classic Pyrus Dragonoid — professional rebuild gate
+# Classic Pyrus Dragonoid — anime-first model specification
 
-## Current diagnosis
-The previous procedural pass is not an acceptable production model. It uses overlapping spherical shells and generic creature-like primitives. It does not establish a coherent toy-panel assembly, shared component identity between forms, or a functioning hinge system.
+## Visual target
+The primary target is the Classic Pyrus Dragonoid as depicted in the original Bakugan Battle Brawlers anime. Open Ball is a character-like Bakugan configuration, not a generic collection of toy shell plates and not a biological fantasy dragon.
 
-## Non-negotiable construction rules
-- One component inventory is the source of truth for both forms.
-- Every visible shell/armor segment has a stable component ID and a defined mechanical purpose.
-- No decorative geometry may intersect another panel in either endpoint pose.
-- Left/right assemblies are mirrored from shared parameters, not hand-positioned independently.
-- Closed Ball Form must read as one compact, continuous spherical Bakugan shell.
-- Open Ball Form must read as the Season 1 anime Dragonoid configuration while remaining recognizably the same mechanical toy.
-- No organic skin, biological musculature, or separate fantasy-dragon body.
-- Hinges rotate around explicit pivots; panels do not teleport between unrelated positions.
-- Visual detail is added only after the silhouette and panel boundaries are correct.
+## Priority order
+1. Match the anime silhouette and proportions in Open Ball.
+2. Establish recognizable head, neck, torso, paired wings, arms, legs, feet and tail as one coherent Dragonoid design.
+3. Integrate mechanical panel seams and hinge boundaries into that silhouette without making the model look like unrelated armor pieces.
+4. Derive Closed Ball from the same component inventory; do not model a separate sphere that replaces the character.
+5. Animate the parts through plausible hinge paths and validate that the final ball is compact and continuous.
 
-## Production sequence
-1. Replace the current guessed primitive layout with a named component inventory based on the Season 1 anime silhouette.
-2. Define each panel's local geometry once, then author closed/open transforms for that same panel.
-3. Validate both endpoint poses for silhouette, symmetry, clipping, and panel continuity.
-4. Add ordered hinge motion with eased interpolation and adjustable duration.
-5. Validate touch rotation, zoom, animation interruption, and 30 FPS behavior on the target browser.
+## Design constraints
+- Use the anime as the authority for silhouette, proportions, face, wing shape, limb placement and Pyrus color layout.
+- Use the supplied ArtStation image as a high-level construction and presentation reference only. Do not reproduce the artist's exact mesh, distinctive detailing or proprietary geometry.
+- No arbitrary floating plates, detached circles, cubes, triangles, or randomly layered shell fragments.
+- Paired parts must be mirrored intentionally.
+- Every component must have a clear visual identity and a clear mechanical role.
+- Do not add detail until the silhouette reads correctly at a small on-screen size.
+
+## Approval checklist
+- At a glance, the open form is unmistakably Classic Pyrus Dragonoid.
+- Head and face read clearly from the front and three-quarter views.
+- Wings are a coherent matched pair with an anime-appropriate outline.
+- Torso, limbs and tail connect into one readable silhouette.
+- No unexplained intersections or floating parts.
+- Closed Ball uses the same components and reads as a compact spherical Bakugan.
+- Opening/closing is continuous and mechanically plausible.
 
 ## Status
-The current model remains a prototype and is not approved. The hinge utility now supports normalized axes, deterministic joint ordering, eased interpolation, and interrupted transitions. The renderer still needs to consume the shared component inventory and joint transforms before the model can be called mechanically functional.
+Specification reset: anime appearance takes precedence over procedural toy-shell interpretation. Current geometry is not approved and must be replaced or substantially rebuilt before claiming visual fidelity.
