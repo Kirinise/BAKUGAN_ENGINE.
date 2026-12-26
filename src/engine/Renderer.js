@@ -69,6 +69,7 @@ export class Renderer{
   const from=this.fromForm,to=this.form;
   for(const c of DRAGONOID_COMPONENTS){
    const a=c[from],b=c[to];
+   if(a.scale.every(v=>v<.005)&&b.scale.every(v=>v<.005))continue;
    const mix=(u,v)=>u+(v-u)*t;
    const pos=a.position.map((v,i)=>mix(v,b.position[i]));
    const scale=a.scale.map((v,i)=>mix(v,b.scale[i]));
