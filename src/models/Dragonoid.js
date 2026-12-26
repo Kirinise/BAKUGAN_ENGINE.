@@ -7,6 +7,7 @@ const RED=[0.78,0.055,0.035], RED2=[0.91,0.09,0.045], DARK=[0.24,0.035,0.03], GO
 
 // Each panel has one stable identity. Its closed/open transforms are paired below.
 export const DRAGONOID_COMPONENTS=[
+ {id:"closed-ball-core",shape:"ellipsoid",color:RED,closed:{position:[0,0,0],scale:[.72,.72,.72],rotation:[0,0,0]},open:{position:[0,0,0],scale:[.001,.001,.001],rotation:[0,0,0]}},
  {id:"crown-shell",shape:"shellPanel",color:RED2,closed:{position:[0,.43,0],scale:[.48,.35,.48],rotation:[0,0,0]},open:{position:[0,.47,-.20],scale:[.48,.35,.48],rotation:[-.95,0,0]},joint:{pivot:[0,.22,-.12],axis:[1,0,0],closedAngle:0,openAngle:-1.05,order:1}},
  {id:"left-arch-shell",shape:"shellPanel",color:RED,closed:{position:[-.30,.10,0],scale:[.36,.40,.48],rotation:[0,0,-.55]},open:{position:[-.63,.48,-.10],scale:[.48,.34,.45],rotation:[-.10,0,-1.45]},joint:{pivot:[-.30,.12,-.10],axis:[0,0,1],closedAngle:0,openAngle:-1.05,order:2}},
  {id:"right-arch-shell",shape:"shellPanel",color:RED2,closed:{position:[.30,.10,0],scale:[.36,.40,.48],rotation:[0,0,.55]},open:{position:[.63,.48,-.10],scale:[.48,.34,.45],rotation:[-.10,0,1.45]},joint:{pivot:[.30,.12,-.10],axis:[0,0,1],closedAngle:0,openAngle:1.05,order:2}},
@@ -25,7 +26,7 @@ export const DRAGONOID_COMPONENTS=[
  {id:"tail-blade",shape:"plate",color:RED2,closed:{position:[0,.12,-.63],scale:[.08,.24,.18],rotation:[.3,0,0]},open:{position:[0,.23,-.98],scale:[.09,.34,.20],rotation:[.5,0,0]}}
 ];
 
-function pose(c,form){const p=c[form];return part(c.id,c.shape,p.position,p.scale,c.color,p.rotation,c.joint?.pivot??null);}
+function pose(c,form){const p=c[form];return {...part(c.id,c.shape,p.position,p.scale,c.color,p.rotation,c.joint?.pivot??null),visible:p.scale.every(v=>v>.005)};}
 export const DRAGONOID_CLOSED_PARTS=DRAGONOID_COMPONENTS.map(c=>pose(c,"closed"));
 export const DRAGONOID_OPEN_PARTS=DRAGONOID_COMPONENTS.map(c=>pose(c,"open"));
 export const DRAGONOID_RIG={
