@@ -1,5 +1,5 @@
 import { mat4Multiply, mat4Perspective, mat4RotationX, mat4RotationY, mat4RotationZ, mat4Translation, mat4Scale } from "./Math.js";
-import { DRAGONOID_CLOSED_PARTS, DRAGONOID_OPEN_PARTS } from "../models/Dragonoid.js";
+import { DRAGONOID_COMPONENTS } from "../models/Dragonoid.js";
 
 const VS = `#version 300 es
 in vec3 aPosition; in vec3 aNormal;
@@ -59,10 +59,25 @@ function shellPanel(gl){
 }
 function plate(gl){const p=[],n=[];const faces=[[[ -.5,-.5,.5],[.5,-.5,.5],[.5,.5,.5],[-.5,.5,.5],[0,0,1]],[[.5,-.5,-.5],[-.5,-.5,-.5],[-.5,.5,-.5],[.5,.5,-.5],[0,0,-1]],[[.5,-.5,.5],[.5,-.5,-.5],[.5,.5,-.5],[.5,.5,.5],[1,0,0]],[[-.5,-.5,-.5],[-.5,-.5,.5],[-.5,.5,.5],[-.5,.5,-.5],[-1,0,0]],[[ -.5,.5,.5],[.5,.5,.5],[.5,.5,-.5],[-.5,.5,-.5],[0,1,0]],[[-.5,-.5,-.5],[.5,-.5,-.5],[.5,-.5,.5],[-.5,-.5,.5],[0,-1,0]]];for(const [a,b,c,d,no] of faces){pushTri(p,n,a,b,c,no);pushTri(p,n,a,c,d,no);}return mesh(gl,p,n);}
 export class Renderer{
- constructor(canvas){this.canvas=canvas;this.gl=canvas.getContext("webgl2",{alpha:false,antialias:true,depth:true});if(!this.gl)throw new Error("WebGL 2 is unavailable.");const gl=this.gl;this.program=program(gl);gl.useProgram(this.program);this.loc={mvp:gl.getUniformLocation(this.program,"uMvp"),model:gl.getUniformLocation(this.program,"uModel"),color:gl.getUniformLocation(this.program,"uColor")};this.meshes={ellipsoid:ellipsoid(gl),taper:taper(gl),shell:shell(gl),shellPanel:shellPanel(gl),wingPanel:wingPanel(gl),dragonHead:dragonHead(gl),plate:plate(gl)};this.form="closed";this.rotationX=-.12;this.rotationY=.42;this.zoom=3.9;this.projection=mat4Perspective(Math.PI/4,1,.1,100);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);gl.clearColor(.055,.075,.12,1);this.resize();}
+ constructor(canvas){this.canvas=canvas;this.gl=canvas.getContext("webgl2",{alpha:false,antialias:true,depth:true});if(!this.gl)throw new Error("WebGL 2 is unavailable.");const gl=this.gl;this.program=program(gl);gl.useProgram(this.program);this.loc={mvp:gl.getUniformLocation(this.program,"uMvp"),model:gl.getUniformLocation(this.program,"uModel"),color:gl.getUniformLocation(this.program,"uColor")};this.meshes={ellipsoid:ellipsoid(gl),taper:taper(gl),shell:shell(gl),shellPanel:shellPanel(gl),wingPanel:wingPanel(gl),dragonHead:dragonHead(gl),plate:plate(gl)};this.form="closed";this.fromForm="closed";this.transitionStart=0;this.transitionDuration=850;this.progress=1;this.rotationX=-.12;this.rotationY=.42;this.zoom=3.9;this.projection=mat4Perspective(Math.PI/4,1,.1,100);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);gl.clearColor(.055,.075,.12,1);this.resize();}
  resize(){const gl=this.gl,dpr=Math.min(devicePixelRatio||1,1.5),w=Math.max(1,Math.floor(this.canvas.clientWidth*dpr)),h=Math.max(1,Math.floor(this.canvas.clientHeight*dpr));this.canvas.width=w;this.canvas.height=h;gl.viewport(0,0,w,h);this.projection=mat4Perspective(Math.PI/4,w/h,.1,100);}
  draw(m,model,color,vp){const gl=this.gl;gl.uniformMatrix4fv(this.loc.mvp,false,mat4Multiply(vp,model));gl.uniformMatrix4fv(this.loc.model,false,model);gl.uniform3f(this.loc.color,...color);gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,m.count);}
  setForm(form){this.form=form==="open"?"open":"closed";}
- render(){const gl=this.gl;gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(this.program);const view=mat4Multiply(mat4RotationX(.12),mat4Translation(0,0,-this.zoom)),vp=mat4Multiply(this.projection,view),rotation=mat4Multiply(mat4RotationY(this.rotationY),mat4RotationX(this.rotationX));const parts=this.form==="open"?DRAGONOID_OPEN_PARTS:DRAGONOID_CLOSED_PARTS;for(const p of parts){const [x,y,z]=p.position,[sx,sy,sz]=p.scale,[rx,ry,rz]=p.rotation;const local=mat4Multiply(mat4Translation(x,y,z),mat4Multiply(mat4RotationY(ry),mat4Multiply(mat4RotationX(rx),mat4Multiply(mat4RotationZ(rz),mat4Scale(sx,sy,sz)))));this.draw(this.meshes[p.shape],mat4Multiply(rotation,local),p.color,vp);}gl.bindVertexArray(null);}
+ render(){const gl=this.gl;gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(this.program);const view=mat4Multiply(mat4RotationX(.12),mat4Translation(0,0,-this.zoom)),vp=mat4Multiply(this.projection,view),rotation=mat4Multiply(mat4RotationY(this.rotationY),mat4RotationX(this.rotationX));const raw=Math.min(1,(now-this.transitionStart)/this.transitionDuration);
+  this.progress=this.transitionStart===0?1:raw;
+  const t=this.progress*this.progress*(3-2*this.progress);
+  const from=this.fromForm,to=this.form;
+  for(const c of DRAGONOID_COMPONENTS){
+   const a=c[from],b=c[to];
+   const mix=(u,v)=>u+(v-u)*t;
+   const pos=a.position.map((v,i)=>mix(v,b.position[i]));
+   const scale=a.scale.map((v,i)=>mix(v,b.scale[i]));
+   const rot=a.rotation.map((v,i)=>mix(v,b.rotation[i]));
+   const [x,y,z]=pos,[sx,sy,sz]=scale,[rx,ry,rz]=rot;
+   const local=mat4Multiply(mat4Translation(x,y,z),mat4Multiply(mat4RotationY(ry),mat4Multiply(mat4RotationX(rx),mat4Multiply(mat4RotationZ(rz),mat4Scale(sx,sy,sz)))));
+   this.draw(this.meshes[c.shape],mat4Multiply(rotation,local),c.color,vp);
+  }
+  if(raw>=1)this.transitionStart=0;
+  gl.bindVertexArray(null);}
  destroy(){const gl=this.gl;for(const m of Object.values(this.meshes)){for(const b of m.buffers)gl.deleteBuffer(b);gl.deleteVertexArray(m.vao);}gl.deleteProgram(this.program);}
 }
