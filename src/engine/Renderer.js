@@ -74,7 +74,19 @@ export class Renderer{
    const scale=a.scale.map((v,i)=>mix(v,b.scale[i]));
    const rot=a.rotation.map((v,i)=>mix(v,b.rotation[i]));
    const [x,y,z]=pos,[sx,sy,sz]=scale,[rx,ry,rz]=rot;
-   const local=mat4Multiply(mat4Translation(x,y,z),mat4Multiply(mat4RotationY(ry),mat4Multiply(mat4RotationX(rx),mat4Multiply(mat4RotationZ(rz),mat4Scale(sx,sy,sz)))));
+   let local=mat4Multiply(mat4Translation(x,y,z),mat4Multiply(mat4RotationY(ry),mat4Multiply(mat4RotationX(rx),mat4Multiply(mat4RotationZ(rz),mat4Scale(sx,sy,sz)))));
+   // Hinged panels rotate around their declared mechanical pivot.
+   if(c.joint){
+    const angle=c.joint.openAngle*t*(to==="open"?1:-1);
+    const [px,py,pz]=c.joint.pivot;
+    const axis=c.joint.axis;
+    let hinge=mat4RotationX(0);
+    if(Math.abs(axis[0])>.9) hinge=mat4RotationX(angle);
+    else if(Math.abs(axis[1])>.9) hinge=mat4RotationY(angle);
+    else hinge=mat4RotationZ(angle);
+    const around=mat4Multiply(mat4Translation(px,py,pz),mat4Multiply(hinge,mat4Translation(-px,-py,-pz)));
+    local=mat4Multiply(around,local);
+   }
    this.draw(this.meshes[c.shape],mat4Multiply(rotation,local),c.color,vp);
   }
   if(raw>=1)this.transitionStart=0;
