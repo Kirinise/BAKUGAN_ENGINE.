@@ -7,23 +7,31 @@ const RED=[0.78,0.055,0.035], RED2=[0.91,0.09,0.045], DARK=[0.24,0.035,0.03], GO
 
 // Each panel has one stable identity. Its closed/open transforms are paired below.
 export const DRAGONOID_COMPONENTS=[
- {id:"closed-ball-core",shape:"ellipsoid",color:RED,closed:{position:[0,0,0],scale:[.72,.72,.72],rotation:[0,0,0]},open:{position:[0,0,0],scale:[.001,.001,.001],rotation:[0,0,0]}},
- {id:"crown-shell",shape:"shellPanel",color:RED2,closed:{position:[0,.43,0],scale:[.48,.35,.48],rotation:[0,0,0]},open:{position:[0,.47,-.20],scale:[.48,.35,.48],rotation:[-.95,0,0]},joint:{pivot:[0,.22,-.12],axis:[1,0,0],closedAngle:0,openAngle:-1.05,order:1}},
- {id:"left-arch-shell",shape:"shellPanel",color:RED,closed:{position:[-.30,.10,0],scale:[.36,.40,.48],rotation:[0,0,-.55]},open:{position:[-.63,.48,-.10],scale:[.48,.34,.45],rotation:[-.10,0,-1.45]},joint:{pivot:[-.30,.12,-.10],axis:[0,0,1],closedAngle:0,openAngle:-1.05,order:2}},
- {id:"right-arch-shell",shape:"shellPanel",color:RED2,closed:{position:[.30,.10,0],scale:[.36,.40,.48],rotation:[0,0,.55]},open:{position:[.63,.48,-.10],scale:[.48,.34,.45],rotation:[-.10,0,1.45]},joint:{pivot:[.30,.12,-.10],axis:[0,0,1],closedAngle:0,openAngle:1.05,order:2}},
- {id:"rear-shell",shape:"shellPanel",color:DARK,closed:{position:[0,-.10,-.28],scale:[.55,.40,.34],rotation:[Math.PI,0,0]},open:{position:[0,.28,-.48],scale:[.54,.32,.28],rotation:[1.55,0,0]},joint:{pivot:[0,-.04,-.28],axis:[1,0,0],closedAngle:0,openAngle:1.55,order:3}},
- {id:"front-shell",shape:"shellPanel",color:RED,closed:{position:[0,-.12,.28],scale:[.55,.40,.34],rotation:[0,0,0]},open:{position:[0,.04,.45],scale:[.48,.30,.28],rotation:[-.65,0,0]},joint:{pivot:[0,-.08,.25],axis:[1,0,0],closedAngle:0,openAngle:-.65,order:3}},
- {id:"left-side-door",shape:"shellPanel",color:RED2,closed:{position:[-.42,-.02,0],scale:[.27,.39,.39],rotation:[0,0,-1.2]},open:{position:[-.68,.02,-.05],scale:[.25,.48,.42],rotation:[0,0,-2.15]},joint:{pivot:[-.35,0,0],axis:[0,0,1],closedAngle:0,openAngle:-.95,order:4}},
- {id:"right-side-door",shape:"shellPanel",color:RED,closed:{position:[.42,-.02,0],scale:[.27,.39,.39],rotation:[0,0,1.2]},open:{position:[.68,.02,-.05],scale:[.25,.48,.42],rotation:[0,0,2.15]},joint:{pivot:[.35,0,0],axis:[0,0,1],closedAngle:0,openAngle:.95,order:4}},
- {id:"central-chassis",shape:"plate",color:DARK,closed:{position:[0,0,0],scale:[.42,.34,.48],rotation:[0,0,0]},open:{position:[0,-.18,.03],scale:[.44,.32,.52],rotation:[0,0,0]}},
- {id:"chest-armor",shape:"shellPanel",color:RED2,closed:{position:[0,-.08,.28],scale:[.35,.20,.18],rotation:[0,0,0]},open:{position:[0,.02,.40],scale:[.40,.22,.20],rotation:[-.25,0,0]}},
- {id:"front-lock",shape:"plate",color:GOLD,closed:{position:[0,.02,.54],scale:[.12,.12,.06],rotation:[0,0,0]},open:{position:[0,.03,.60],scale:[.14,.11,.07],rotation:[0,0,0]}},
- {id:"left-lower-pod",shape:"shellPanel",color:RED,closed:{position:[-.25,-.40,.03],scale:[.28,.25,.27],rotation:[0,0,-.2]},open:{position:[-.29,-.48,.20],scale:[.29,.34,.28],rotation:[-.25,0,-.18]},joint:{pivot:[-.22,-.28,.08],axis:[1,0,0],closedAngle:0,openAngle:-.28,order:5}},
- {id:"right-lower-pod",shape:"shellPanel",color:RED2,closed:{position:[.25,-.40,.03],scale:[.28,.25,.27],rotation:[0,0,.2]},open:{position:[.29,-.48,.20],scale:[.29,.34,.28],rotation:[-.25,0,.18]},joint:{pivot:[.22,-.28,.08],axis:[1,0,0],closedAngle:0,openAngle:-.28,order:5}},
- {id:"left-lower-fin",shape:"plate",color:METAL,closed:{position:[-.34,-.42,-.05],scale:[.12,.22,.10],rotation:[0,0,-.4]},open:{position:[-.40,-.56,.04],scale:[.13,.26,.10],rotation:[0,0,-.6]}},
- {id:"right-lower-fin",shape:"plate",color:METAL,closed:{position:[.34,-.42,-.05],scale:[.12,.22,.10],rotation:[0,0,.4]},open:{position:[.40,-.56,.04],scale:[.13,.26,.10],rotation:[0,0,.6]}},
- {id:"tail-segment",shape:"taper",color:RED,closed:{position:[0,.02,-.50],scale:[.15,.25,.15],rotation:[1.4,0,0]},open:{position:[0,.10,-.72],scale:[.14,.42,.14],rotation:[1.7,0,0]}},
- {id:"tail-blade",shape:"plate",color:RED2,closed:{position:[0,.12,-.63],scale:[.08,.24,.18],rotation:[.3,0,0]},open:{position:[0,.23,-.98],scale:[.09,.34,.20],rotation:[.5,0,0]}}
+ // Compact spherical shell core: visible only in the closed configuration.
+ {id:"ball-core",shape:"ellipsoid",color:RED,closed:{position:[0,0,0],scale:[.73,.73,.73],rotation:[0,0,0]},open:{position:[0,0,0],scale:[.001,.001,.001],rotation:[0,0,0]}},
+ // Open configuration: a readable central mechanical body.
+ {id:"torso-chassis",shape:"ellipsoid",color:DARK,closed:{position:[0,0,0],scale:[.001,.001,.001],rotation:[0,0,0]},open:{position:[0,-.08,0],scale:[.35,.43,.30],rotation:[0,0,0]}},
+ {id:"chest-plate",shape:"shellPanel",color:RED2,closed:{position:[0,0,.001],scale:[.001,.001,.001],rotation:[0,0,0]},open:{position:[0,-.10,.265],scale:[.31,.24,.075],rotation:[-.16,0,0]}},
+ {id:"neck",shape:"taper",color:RED,closed:{position:[0,.02,.01],scale:[.001,.001,.001],rotation:[0,0,0]},open:{position:[0,.22,.20],scale:[.14,.20,.14],rotation:[-1.10,0,0]}},
+ {id:"head",shape:"dragonHead",color:RED2,closed:{position:[0,.04,.01],scale:[.001,.001,.001],rotation:[0,0,0]},open:{position:[0,.39,.33],scale:[.23,.22,.25],rotation:[-.12,0,0]}},
+ {id:"left-horn",shape:"taper",color:GOLD,closed:{position:[-.10,.10,0],scale:[.001,.001,.001],rotation:[0,0,0]},open:{position:[-.16,.57,.30],scale:[.055,.16,.055],rotation:[-.35,0,-.55]}},
+ {id:"right-horn",shape:"taper",color:GOLD,closed:{position:[.10,.10,0],scale:[.001,.001,.001],rotation:[0,0,0]},open:{position:[.16,.57,.30],scale:[.055,.16,.055],rotation:[-.35,0,.55]}},
+ // The paired swept panels form the characteristic broad upper silhouette.
+ {id:"left-wing",shape:"wingPanel",color:RED,closed:{position:[-.28,.12,-.05],scale:[.001,.001,.001],rotation:[0,0,0]},open:{position:[-.46,.22,-.12],scale:[.62,.65,.78],rotation:[-.12,.10,-.18]},joint:{pivot:[-.16,.12,-.10],axis:[0,0,1],closedAngle:0,openAngle:-.72,order:1}},
+ {id:"right-wing",shape:"wingPanel",color:RED2,closed:{position:[.28,.12,-.05],scale:[.001,.001,.001],rotation:[0,0,0]},open:{position:[.46,.22,-.12],scale:[-.62,.65,.78],rotation:[-.12,-.10,.18]},joint:{pivot:[.16,.12,-.10],axis:[0,0,1],closedAngle:0,openAngle:.72,order:1}},
+ // Curved upper shell doors fold around the body to create the ball.
+ {id:"crown-shell",shape:"shellPanel",color:RED2,closed:{position:[0,.40,-.02],scale:[.47,.34,.47],rotation:[0,0,0]},open:{position:[0,.43,-.35],scale:[.40,.27,.38],rotation:[-1.20,0,0]},joint:{pivot:[0,.20,-.12],axis:[1,0,0],closedAngle:0,openAngle:-1.20,order:2}},
+ {id:"left-ball-shell",shape:"shellPanel",color:RED,closed:{position:[-.30,.05,0],scale:[.37,.42,.48],rotation:[0,0,-.48]},open:{position:[-.56,.38,-.16],scale:[.28,.35,.40],rotation:[-.30,0,-1.30]},joint:{pivot:[-.29,.04,-.10],axis:[0,0,1],closedAngle:0,openAngle:-1.30,order:2}},
+ {id:"right-ball-shell",shape:"shellPanel",color:RED2,closed:{position:[.30,.05,0],scale:[.37,.42,.48],rotation:[0,0,.48]},open:{position:[.56,.38,-.16],scale:[.28,.35,.40],rotation:[-.30,0,1.30]},joint:{pivot:[.29,.04,-.10],axis:[0,0,1],closedAngle:0,openAngle:1.30,order:2}},
+ {id:"front-ball-shell",shape:"shellPanel",color:DARK,closed:{position:[0,-.20,.20],scale:[.53,.32,.32],rotation:[0,0,0]},open:{position:[0,-.32,.42],scale:[.34,.20,.20],rotation:[-.70,0,0]},joint:{pivot:[0,-.12,.20],axis:[1,0,0],closedAngle:0,openAngle:-.70,order:3}},
+ // Lower pair of armored feet keep the open pose grounded and symmetrical.
+ {id:"left-leg",shape:"taper",color:RED,closed:{position:[-.20,-.35,.02],scale:[.001,.001,.001],rotation:[0,0,0]},open:{position:[-.22,-.43,.16],scale:[.13,.25,.13],rotation:[-.18,0,-.12]}},
+ {id:"right-leg",shape:"taper",color:RED2,closed:{position:[.20,-.35,.02],scale:[.001,.001,.001],rotation:[0,0,0]},open:{position:[.22,-.43,.16],scale:[.13,.25,.13],rotation:[-.18,0,.12]}},
+ {id:"left-foot-armor",shape:"shellPanel",color:GOLD,closed:{position:[-.22,-.55,.02],scale:[.001,.001,.001],rotation:[0,0,0]},open:{position:[-.24,-.58,.22],scale:[.17,.12,.20],rotation:[-.22,0,-.10]}},
+ {id:"right-foot-armor",shape:"shellPanel",color:GOLD,closed:{position:[.22,-.55,.02],scale:[.001,.001,.001],rotation:[0,0,0]},open:{position:[.24,-.58,.22],scale:[.17,.12,.20],rotation:[-.22,0,.10]}},
+ // Tail is a distinct rear assembly, not an extra limb.
+ {id:"tail-root",shape:"taper",color:RED,closed:{position:[0,-.10,-.50],scale:[.001,.001,.001],rotation:[0,0,0]},open:{position:[0,-.03,-.40],scale:[.12,.28,.12],rotation:[1.55,0,0]}},
+ {id:"tail-blade",shape:"wingPanel",color:RED2,closed:{position:[0,-.20,-.55],scale:[.001,.001,.001],rotation:[0,0,0]},open:{position:[0,-.02,-.67],scale:[.22,.28,.30],rotation:[.20,0,0]}}
 ];
 
 function pose(c,form){const p=c[form];return {...part(c.id,c.shape,p.position,p.scale,c.color,p.rotation,c.joint?.pivot??null),visible:p.scale.every(v=>v>.005)};}
