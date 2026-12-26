@@ -41,9 +41,25 @@ function dragonHead(gl){
  for(let r=0;r<rings.length-1;r++)for(let i=0;i<sides;i++){const j=(i+1)%sides,A=rings[r][i],B=rings[r][j],C=rings[r+1][i],D=rings[r+1][j];tri(A,B,C);tri(B,D,C);}
  return mesh(gl,p,n);
 }
+
+function shellPanel(gl){
+ const p=[],n=[],rows=18,cols=24,outer=1.0,inner=.94;
+ const point=(u,v,r)=>{const lat=(u-.5)*1.42,lon=(v-.5)*1.72,c=Math.cos(lat);return [Math.sin(lon)*c*r,Math.sin(lat)*r,Math.cos(lon)*c*r];};
+ const tri=(a,b,c)=>{const ab=b.map((x,i)=>x-a[i]),ac=c.map((x,i)=>x-a[i]),q=[ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]],l=Math.hypot(...q)||1;for(const v of [a,b,c]){p.push(...v);n.push(...q.map(x=>x/l));}};
+ for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+  const u=y/rows,U=(y+1)/rows,v=x/cols,V=(x+1)/cols;
+  const a=point(u,v,outer),b=point(U,v,outer),c=point(u,V,outer),d=point(U,V,outer);
+  const ai=point(u,v,inner),bi=point(U,v,inner),ci=point(u,V,inner),di=point(U,V,inner);
+  tri(a,b,c);tri(c,b,d);tri(ai,ci,bi);tri(ci,di,bi);
+ }
+ const edge=(a,b)=>{const ai=point(a[0],a[1],inner),bi=point(b[0],b[1],inner),ao=point(a[0],a[1],outer),bo=point(b[0],b[1],outer);tri(ao,ai,bo);tri(bo,ai,bi);};
+ for(let i=0;i<cols;i++){const v=i/cols,V=(i+1)/cols;edge([0,v],[0,V]);edge([1,v],[1,V]);}
+ for(let i=0;i<rows;i++){const u=i/rows,U=(i+1)/rows;edge([u,0],[U,0]);edge([u,1],[U,1]);}
+ return mesh(gl,p,n);
+}
 function plate(gl){const p=[],n=[];const faces=[[[ -.5,-.5,.5],[.5,-.5,.5],[.5,.5,.5],[-.5,.5,.5],[0,0,1]],[[.5,-.5,-.5],[-.5,-.5,-.5],[-.5,.5,-.5],[.5,.5,-.5],[0,0,-1]],[[.5,-.5,.5],[.5,-.5,-.5],[.5,.5,-.5],[.5,.5,.5],[1,0,0]],[[-.5,-.5,-.5],[-.5,-.5,.5],[-.5,.5,.5],[-.5,.5,-.5],[-1,0,0]],[[ -.5,.5,.5],[.5,.5,.5],[.5,.5,-.5],[-.5,.5,-.5],[0,1,0]],[[-.5,-.5,-.5],[.5,-.5,-.5],[.5,-.5,.5],[-.5,-.5,.5],[0,-1,0]]];for(const [a,b,c,d,no] of faces){pushTri(p,n,a,b,c,no);pushTri(p,n,a,c,d,no);}return mesh(gl,p,n);}
 export class Renderer{
- constructor(canvas){this.canvas=canvas;this.gl=canvas.getContext("webgl2",{alpha:false,antialias:true,depth:true});if(!this.gl)throw new Error("WebGL 2 is unavailable.");const gl=this.gl;this.program=program(gl);gl.useProgram(this.program);this.loc={mvp:gl.getUniformLocation(this.program,"uMvp"),model:gl.getUniformLocation(this.program,"uModel"),color:gl.getUniformLocation(this.program,"uColor")};this.meshes={ellipsoid:ellipsoid(gl),taper:taper(gl),shell:shell(gl),wingPanel:wingPanel(gl),dragonHead:dragonHead(gl),plate:plate(gl)};this.form="closed";this.rotationX=-.12;this.rotationY=.42;this.zoom=3.9;this.projection=mat4Perspective(Math.PI/4,1,.1,100);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);gl.clearColor(.055,.075,.12,1);this.resize();}
+ constructor(canvas){this.canvas=canvas;this.gl=canvas.getContext("webgl2",{alpha:false,antialias:true,depth:true});if(!this.gl)throw new Error("WebGL 2 is unavailable.");const gl=this.gl;this.program=program(gl);gl.useProgram(this.program);this.loc={mvp:gl.getUniformLocation(this.program,"uMvp"),model:gl.getUniformLocation(this.program,"uModel"),color:gl.getUniformLocation(this.program,"uColor")};this.meshes={ellipsoid:ellipsoid(gl),taper:taper(gl),shell:shell(gl),shellPanel:shellPanel(gl),wingPanel:wingPanel(gl),dragonHead:dragonHead(gl),plate:plate(gl)};this.form="closed";this.rotationX=-.12;this.rotationY=.42;this.zoom=3.9;this.projection=mat4Perspective(Math.PI/4,1,.1,100);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);gl.clearColor(.055,.075,.12,1);this.resize();}
  resize(){const gl=this.gl,dpr=Math.min(devicePixelRatio||1,1.5),w=Math.max(1,Math.floor(this.canvas.clientWidth*dpr)),h=Math.max(1,Math.floor(this.canvas.clientHeight*dpr));this.canvas.width=w;this.canvas.height=h;gl.viewport(0,0,w,h);this.projection=mat4Perspective(Math.PI/4,w/h,.1,100);}
  draw(m,model,color,vp){const gl=this.gl;gl.uniformMatrix4fv(this.loc.mvp,false,mat4Multiply(vp,model));gl.uniformMatrix4fv(this.loc.model,false,model);gl.uniform3f(this.loc.color,...color);gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,m.count);}
  setForm(form){this.form=form==="open"?"open":"closed";}
