@@ -62,8 +62,12 @@ export class Renderer{
  constructor(canvas){this.canvas=canvas;this.gl=canvas.getContext("webgl2",{alpha:false,antialias:true,depth:true});if(!this.gl)throw new Error("WebGL 2 is unavailable.");const gl=this.gl;this.program=program(gl);gl.useProgram(this.program);this.loc={mvp:gl.getUniformLocation(this.program,"uMvp"),model:gl.getUniformLocation(this.program,"uModel"),color:gl.getUniformLocation(this.program,"uColor")};this.meshes={ellipsoid:ellipsoid(gl),taper:taper(gl),shell:shell(gl),shellPanel:shellPanel(gl),wingPanel:wingPanel(gl),dragonHead:dragonHead(gl),plate:plate(gl)};this.form="closed";this.fromForm="closed";this.transitionStart=0;this.transitionDuration=850;this.progress=1;this.rotationX=-.12;this.rotationY=.42;this.zoom=3.9;this.projection=mat4Perspective(Math.PI/4,1,.1,100);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);gl.clearColor(.055,.075,.12,1);this.resize();}
  resize(){const gl=this.gl,dpr=Math.min(devicePixelRatio||1,1.5),w=Math.max(1,Math.floor(this.canvas.clientWidth*dpr)),h=Math.max(1,Math.floor(this.canvas.clientHeight*dpr));this.canvas.width=w;this.canvas.height=h;gl.viewport(0,0,w,h);this.projection=mat4Perspective(Math.PI/4,w/h,.1,100);}
  draw(m,model,color,vp){const gl=this.gl;gl.uniformMatrix4fv(this.loc.mvp,false,mat4Multiply(vp,model));gl.uniformMatrix4fv(this.loc.model,false,model);gl.uniform3f(this.loc.color,...color);gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,m.count);}
- setForm(form){this.form=form==="open"?"open":"closed";}
- render(){const gl=this.gl;gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(this.program);const view=mat4Multiply(mat4RotationX(.12),mat4Translation(0,0,-this.zoom)),vp=mat4Multiply(this.projection,view),rotation=mat4Multiply(mat4RotationY(this.rotationY),mat4RotationX(this.rotationX));const raw=Math.min(1,(now-this.transitionStart)/this.transitionDuration);
+ setForm(form){
+  const next=form==="open"?"open":"closed";
+  if(next===this.form && this.progress>=1)return;
+  this.fromForm=this.form;this.form=next;this.transitionStart=performance.now();this.progress=0;
+ }
+ render(now=performance.now()){const gl=this.gl;gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(this.program);const view=mat4Multiply(mat4RotationX(.12),mat4Translation(0,0,-this.zoom)),vp=mat4Multiply(this.projection,view),rotation=mat4Multiply(mat4RotationY(this.rotationY),mat4RotationX(this.rotationX));const raw=Math.min(1,(now-this.transitionStart)/this.transitionDuration);
   this.progress=this.transitionStart===0?1:raw;
   const t=this.progress*this.progress*(3-2*this.progress);
   const from=this.fromForm,to=this.form;
