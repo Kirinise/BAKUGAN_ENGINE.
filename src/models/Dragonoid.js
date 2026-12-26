@@ -1,40 +1,38 @@
-// Classic Pyrus Dragonoid — readable open-form reconstruction pass.
-// Anime silhouette is the design authority; the printable Ultimate Dragonoid reference informs mechanical grouping only.
-const part=(id,shape,position,scale,color,rotation=[0,0,0])=>({id,shape,position,scale,color,rotation});
-const RED=[0.78,0.055,0.035], RED_LIGHT=[0.94,0.105,0.055], RED_DARK=[0.43,0.025,0.02], GOLD=[1,0.52,0.055], GOLD_LIGHT=[1,0.70,0.18], METAL=[0.22,0.25,0.29];
-export const DRAGONOID_CLOSED_PARTS=[
-part("closed-core","ellipsoid",[0,0,0],[0.72,0.72,0.72],RED_DARK),
-part("closed-front-shell","shell",[0,0,0.015],[0.75,0.75,0.75],RED_LIGHT),
-part("closed-rear-shell","shell",[0,0,-0.01],[0.75,0.75,0.75],RED,[0,Math.PI,0]),
-part("closed-left-shell","shell",[0,0,0],[0.75,0.75,0.75],RED,[0,-Math.PI/2,0]),
-part("closed-right-shell","shell",[0,0,0],[0.75,0.75,0.75],RED_LIGHT,[0,Math.PI/2,0]),
-part("closed-top-shell","shell",[0,0,0],[0.75,0.75,0.75],RED_LIGHT,[-Math.PI/2,0,0]),
-part("closed-bottom-shell","shell",[0,0,0],[0.75,0.75,0.75],RED_DARK,[Math.PI/2,0,0]),
-part("closed-latch","ellipsoid",[0,0.02,0.755],[0.13,0.10,0.045],GOLD),
-part("closed-pyrus-mark","ellipsoid",[0,-0.28,0.72],[0.11,0.11,0.025],GOLD_LIGHT)];
-// Open layout: central chassis, head toward +Z, tail toward -Z; bilateral parts mirrored across X=0.
-export const DRAGONOID_OPEN_PARTS=[
-part("central-chassis","ellipsoid",[0,-0.20,0],[0.47,0.24,0.62],RED_DARK),
-part("chest-armor","ellipsoid",[0,-0.015,0.30],[0.40,0.22,0.34],RED_LIGHT),
-part("neck-assembly","taper",[0,0.12,0.47],[0.23,0.28,0.25],RED,[0.42,0,0]),
-part("dragon-head","dragonHead",[0,0.29,0.70],[0.34,0.34,0.40],RED_LIGHT,[0.10,0,0]),
-part("left-horn","taper",[-0.20,0.52,0.67],[0.09,0.25,0.09],GOLD,[-0.25,0,-0.30]),
-part("right-horn","taper",[0.20,0.52,0.67],[0.09,0.25,0.09],GOLD,[-0.25,0,0.30]),
-part("tail-root","taper",[0,-0.06,-0.48],[0.18,0.40,0.18],RED,[1.10,0,0]),
-part("tail-fin","taper",[0,0.12,-0.80],[0.26,0.48,0.14],RED_LIGHT,[0.18,0,0]),
-part("left-wing-main","wingPanel",[-0.57,0.16,-0.10],[-0.72,0.66,0.18],RED_LIGHT,[0.05,0,-0.10]),
-part("right-wing-main","wingPanel",[0.57,0.16,-0.10],[0.72,0.66,0.18],RED_LIGHT,[0.05,0,0.10]),
-part("left-wing-inner","wingPanel",[-0.38,0.05,-0.02],[0.43,0.43,0.13],RED,[0.02,0,-0.08]),
-part("right-wing-inner","wingPanel",[0.38,0.05,-0.02],[0.43,0.43,0.13],RED,[0.02,0,0.08]),
-part("left-wing-mark","taper",[-0.67,0.22,0.015],[0.075,0.23,0.035],GOLD,[0,0,-0.20]),
-part("right-wing-mark","taper",[0.67,0.22,0.015],[0.075,0.23,0.035],GOLD,[0,0,0.20]),
-part("left-front-limb","taper",[-0.27,-0.43,0.30],[0.16,0.34,0.17],RED_LIGHT,[-0.30,0,-0.16]),
-part("right-front-limb","taper",[0.27,-0.43,0.30],[0.16,0.34,0.17],RED_LIGHT,[-0.30,0,0.16]),
-part("left-rear-limb","taper",[-0.28,-0.42,-0.32],[0.17,0.32,0.18],RED,[-0.25,0,-0.18]),
-part("right-rear-limb","taper",[0.28,-0.42,-0.32],[0.17,0.32,0.18],RED,[-0.25,0,0.18]),
-part("left-foot-plate","plate",[-0.28,-0.61,0.40],[0.23,0.09,0.25],RED_DARK,[0.10,0,-0.10]),
-part("right-foot-plate","plate",[0.28,-0.61,0.40],[0.23,0.09,0.25],RED_DARK,[0.10,0,0.10]),
-part("left-wing-pivot","ellipsoid",[-0.34,0.04,-0.06],[0.09,0.09,0.09],METAL),
-part("right-wing-pivot","ellipsoid",[0.34,0.04,-0.06],[0.09,0.09,0.09],METAL),
-part("front-lock","plate",[0,-0.03,0.56],[0.13,0.10,0.08],GOLD_LIGHT)];
-export const DRAGONOID_RIG={name:"Classic Pyrus Dragonoid",source:"Season 1 anime design; ArtStation BAKUGAN - DRAGO used only as mechanical construction reference",stage:"open-form silhouette and bilateral layout rebuild; prototype pending browser review",forms:["closed-ball","open-ball"],closedParts:DRAGONOID_CLOSED_PARTS,openParts:DRAGONOID_OPEN_PARTS,mechanism:"Centered chassis, forward head, rear tail, paired wings and paired lower assemblies. Shared closed/open part identity and animated hinge transforms remain future work."};
+// Classic Pyrus Dragonoid — modular Bakugan toy assembly.
+// The reference image is used for construction logic: segmented spherical shell,
+// paired arched shell doors, central armored chassis, lower armor pods and tail.
+// This is an original reconstruction, not a copy of the artist's exact mesh.
+const part=(id,shape,position,scale,color,rotation=[0,0,0],pivot=null)=>({id,shape,position,scale,color,rotation,pivot});
+const RED=[0.78,0.055,0.035], RED2=[0.91,0.09,0.045], DARK=[0.24,0.035,0.03], GOLD=[0.96,0.49,0.055], GOLD2=[1,0.68,0.16], METAL=[0.30,0.33,0.37], BLACK=[0.075,0.085,0.10];
+
+// Each panel has one stable identity. Its closed/open transforms are paired below.
+export const DRAGONOID_COMPONENTS=[
+ {id:"crown-shell",shape:"shellPanel",color:RED2,closed:{position:[0,.43,0],scale:[.48,.35,.48],rotation:[0,0,0]},open:{position:[0,.47,-.20],scale:[.48,.35,.48],rotation:[-.95,0,0]},joint:{pivot:[0,.22,-.12],axis:[1,0,0],closedAngle:0,openAngle:-1.05,order:1}},
+ {id:"left-arch-shell",shape:"shellPanel",color:RED,closed:{position:[-.30,.10,0],scale:[.36,.40,.48],rotation:[0,0,-.55]},open:{position:[-.63,.48,-.10],scale:[.48,.34,.45],rotation:[-.10,0,-1.45]},joint:{pivot:[-.30,.12,-.10],axis:[0,0,1],closedAngle:0,openAngle:-1.05,order:2}},
+ {id:"right-arch-shell",shape:"shellPanel",color:RED2,closed:{position:[.30,.10,0],scale:[.36,.40,.48],rotation:[0,0,.55]},open:{position:[.63,.48,-.10],scale:[.48,.34,.45],rotation:[-.10,0,1.45]},joint:{pivot:[.30,.12,-.10],axis:[0,0,1],closedAngle:0,openAngle:1.05,order:2}},
+ {id:"rear-shell",shape:"shellPanel",color:DARK,closed:{position:[0,-.10,-.28],scale:[.55,.40,.34],rotation:[Math.PI,0,0]},open:{position:[0,.28,-.48],scale:[.54,.32,.28],rotation:[1.55,0,0]},joint:{pivot:[0,-.04,-.28],axis:[1,0,0],closedAngle:0,openAngle:1.55,order:3}},
+ {id:"front-shell",shape:"shellPanel",color:RED,closed:{position:[0,-.12,.28],scale:[.55,.40,.34],rotation:[0,0,0]},open:{position:[0,.04,.45],scale:[.48,.30,.28],rotation:[-.65,0,0]},joint:{pivot:[0,-.08,.25],axis:[1,0,0],closedAngle:0,openAngle:-.65,order:3}},
+ {id:"left-side-door",shape:"shellPanel",color:RED2,closed:{position:[-.42,-.02,0],scale:[.27,.39,.39],rotation:[0,0,-1.2]},open:{position:[-.68,.02,-.05],scale:[.25,.48,.42],rotation:[0,0,-2.15]},joint:{pivot:[-.35,0,0],axis:[0,0,1],closedAngle:0,openAngle:-.95,order:4}},
+ {id:"right-side-door",shape:"shellPanel",color:RED,closed:{position:[.42,-.02,0],scale:[.27,.39,.39],rotation:[0,0,1.2]},open:{position:[.68,.02,-.05],scale:[.25,.48,.42],rotation:[0,0,2.15]},joint:{pivot:[.35,0,0],axis:[0,0,1],closedAngle:0,openAngle:.95,order:4}},
+ {id:"central-chassis",shape:"plate",color:DARK,closed:{position:[0,0,0],scale:[.42,.34,.48],rotation:[0,0,0]},open:{position:[0,-.18,.03],scale:[.44,.32,.52],rotation:[0,0,0]}},
+ {id:"chest-armor",shape:"shellPanel",color:RED2,closed:{position:[0,-.08,.28],scale:[.35,.20,.18],rotation:[0,0,0]},open:{position:[0,.02,.40],scale:[.40,.22,.20],rotation:[-.25,0,0]}},
+ {id:"front-lock",shape:"plate",color:GOLD,closed:{position:[0,.02,.54],scale:[.12,.12,.06],rotation:[0,0,0]},open:{position:[0,.03,.60],scale:[.14,.11,.07],rotation:[0,0,0]}},
+ {id:"left-lower-pod",shape:"shellPanel",color:RED,closed:{position:[-.25,-.40,.03],scale:[.28,.25,.27],rotation:[0,0,-.2]},open:{position:[-.29,-.48,.20],scale:[.29,.34,.28],rotation:[-.25,0,-.18]},joint:{pivot:[-.22,-.28,.08],axis:[1,0,0],closedAngle:0,openAngle:-.28,order:5}},
+ {id:"right-lower-pod",shape:"shellPanel",color:RED2,closed:{position:[.25,-.40,.03],scale:[.28,.25,.27],rotation:[0,0,.2]},open:{position:[.29,-.48,.20],scale:[.29,.34,.28],rotation:[-.25,0,.18]},joint:{pivot:[.22,-.28,.08],axis:[1,0,0],closedAngle:0,openAngle:-.28,order:5}},
+ {id:"left-lower-fin",shape:"plate",color:METAL,closed:{position:[-.34,-.42,-.05],scale:[.12,.22,.10],rotation:[0,0,-.4]},open:{position:[-.40,-.56,.04],scale:[.13,.26,.10],rotation:[0,0,-.6]}},
+ {id:"right-lower-fin",shape:"plate",color:METAL,closed:{position:[.34,-.42,-.05],scale:[.12,.22,.10],rotation:[0,0,.4]},open:{position:[.40,-.56,.04],scale:[.13,.26,.10],rotation:[0,0,.6]}},
+ {id:"tail-segment",shape:"taper",color:RED,closed:{position:[0,.02,-.50],scale:[.15,.25,.15],rotation:[1.4,0,0]},open:{position:[0,.10,-.72],scale:[.14,.42,.14],rotation:[1.7,0,0]}},
+ {id:"tail-blade",shape:"plate",color:RED2,closed:{position:[0,.12,-.63],scale:[.08,.24,.18],rotation:[.3,0,0]},open:{position:[0,.23,-.98],scale:[.09,.34,.20],rotation:[.5,0,0]}}
+];
+
+function pose(c,form){const p=c[form];return part(c.id,c.shape,p.position,p.scale,c.color,p.rotation,c.joint?.pivot??null);}
+export const DRAGONOID_CLOSED_PARTS=DRAGONOID_COMPONENTS.map(c=>pose(c,"closed"));
+export const DRAGONOID_OPEN_PARTS=DRAGONOID_COMPONENTS.map(c=>pose(c,"open"));
+export const DRAGONOID_RIG={
+ name:"Classic Pyrus Dragonoid",
+ source:"Season 1 anime appearance; user-supplied mechanical construction reference",
+ forms:["closed-ball","open-ball"],
+ components:DRAGONOID_COMPONENTS.map(c=>({id:c.id,shape:c.shape,joint:c.joint??null})),
+ mechanism:"Shared component inventory with paired endpoint transforms. Shell doors, crown and lower pods are designed as mechanical hinged panels; renderer integration and browser validation are still required.",
+ status:"reconstruction pass — not yet approved"
+};
