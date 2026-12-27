@@ -8,6 +8,7 @@ This build temporarily prioritizes the gameplay loop over character modeling.
 
 - Third-person exploration with a follow camera.
 - Touch joystick movement and drag-to-rotate camera.
+- Optional automatic exploration that follows a looping route through Green Valley; manual joystick input temporarily takes priority.
 - Six selectable Bakugan attributes, represented by colored placeholder balls.
 - Passive/territorial and aggressive/hunter enemy behaviours.
 - Enemy encounters happen in the same world; there is no separate battle arena.
