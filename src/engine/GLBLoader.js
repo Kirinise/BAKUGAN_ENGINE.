@@ -85,7 +85,36 @@ export function parseGLB(buffer) {
     for(const child of node.children) walk(child,world);
   };
   roots.forEach(i=>walk(i));
-  return {asset:json.asset,meshes,nodes,instances,sourceVertexGeometryPreserved:true};
+  const materials=(json.materials||[]).map((m,i)=>{
+    const pbr=m.pbrMetallicRoughness||{};
+    return {
+      index:i,name:m.name||`material_${i}`,
+      baseColorFactor:pbr.baseColorFactor||[1,1,1,1],
+      metallicFactor:pbr.metallicFactor??1,
+      roughnessFactor:pbr.roughnessFactor??1,
+      baseColorTexture:pbr.baseColorTexture??null,
+      metallicRoughnessTexture:pbr.metallicRoughnessTexture??null,
+      normalTexture:m.normalTexture??null,
+      occlusionTexture:m.occlusionTexture??null,
+      emissiveTexture:m.emissiveTexture??null,
+      emissiveFactor:m.emissiveFactor||[0,0,0],
+      alphaMode:m.alphaMode||"OPAQUE",
+      alphaCutoff:m.alphaCutoff??0.5,
+      doubleSided:!!m.doubleSided
+    };
+  });
+  const images=(json.images||[]).map((im,i)=>({
+    index:i,name:im.name||`image_${i}`,mimeType:im.mimeType||null,
+    uri:im.uri||null,bufferView:im.bufferView??null
+  }));
+  const textures=(json.textures||[]).map((t,i)=>({
+    index:i,source:t.source??null,sampler:t.sampler??null
+  }));
+  const samplers=(json.samplers||[]).map(s=>({
+    magFilter:s.magFilter??9729,minFilter:s.minFilter??9987,
+    wrapS:s.wrapS??10497,wrapT:s.wrapT??10497
+  }));
+  return {asset:json.asset,meshes,nodes,instances,materials,images,textures,samplers,sourceVertexGeometryPreserved:true};
 }
 export async function loadGLB(url) {
   const response=await fetch(url);
