@@ -6,7 +6,8 @@ const world={player:{x:0,z:0,hp:100},cameraYaw:0,attributeColor:[.88,.18,.08],at
 for(let i=0;i<42;i++){const a=i*2.399,r=8+(i%7)*3;world.trees.push({x:Math.cos(a)*r,z:Math.sin(a)*r});}
 const palette={PYRUS:[.88,.18,.08],AQUOS:[.08,.48,.88],VENTUS:[.22,.72,.35],DARKUS:[.38,.22,.62],HAOS:[.94,.78,.22],SUBTERRA:[.64,.42,.20]};
 for(let i=0;i<7;i++){const a=i*2.399,r=9+(i%4)*4;world.enemies.push({id:i,x:Math.cos(a)*r,z:Math.sin(a)*r,hp:60,maxHp:60,alive:true,color:[.48,.24,.68],mode:i%3===0?"hunter":"territorial",cooldown:0,attack:0});}
-let activeEnemy=null,combat=false,autoAbilities=true,autoExplore=false,skillCooldown=0,last=performance.now(),move={x:0,y:0},drag=null,routeIndex=0,manualOverride=0;\nconst exploreRoute=[[-22,-18],[0,-28],[24,-18],[30,4],[18,25],[-5,29],[-28,14],[-30,-5]];
+let activeEnemy=null,combat=false,autoAbilities=true,autoExplore=false,skillCooldown=0,last=performance.now(),move={x:0,y:0},drag=null,routeIndex=0,manualOverride=0;
+const exploreRoute=[[-22,-18],[0,-28],[24,-18],[30,4],[18,25],[-5,29],[-28,14],[-30,-5]];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function setToast(s){toast.textContent=s;toast.classList.add("show");clearTimeout(setToast.timer);setToast.timer=setTimeout(()=>toast.classList.remove("show"),1500);}
 function nearest(){let best=null,d=Infinity;for(const e of world.enemies){if(!e.alive)continue;const q=Math.hypot(e.x-world.player.x,e.z-world.player.z);if(q<d){best=e;d=q;}}return {enemy:best,distance:d};}
@@ -24,7 +25,8 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);r
 function setMove(e){const r=joystick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,l=Math.hypot(dx,dy),m=Math.min(1,l/38);move={x:l?dx/l*m:0,y:l?-dy/l*m:0};stick.style.transform=`translate(${move.x*28}px,${-move.y*28}px)`;}
 joystick.addEventListener("pointerdown",e=>{joystick.setPointerCapture(e.pointerId);setMove(e);});joystick.addEventListener("pointermove",e=>{if(joystick.hasPointerCapture(e.pointerId))setMove(e);});const stopMove=()=>{move={x:0,y:0};stick.style.transform="translate(0,0)";};joystick.addEventListener("pointerup",stopMove);joystick.addEventListener("pointercancel",stopMove);
 canvas.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);});canvas.addEventListener("pointermove",e=>{if(!drag)return;world.cameraYaw+=(e.clientX-drag.x)*.006;drag={x:e.clientX,y:e.clientY};});canvas.addEventListener("pointerup",()=>drag=null);canvas.addEventListener("pointercancel",()=>drag=null);
-autoToggle.addEventListener("change",()=>{autoAbilities=autoToggle.checked;setToast(autoAbilities?"Automatic ability cards ON":"Automatic ability cards OFF");});\nexploreToggle.addEventListener("change",()=>{autoExplore=exploreToggle.checked;manualOverride=0;setToast(autoExplore?"Automatic exploration ON":"Automatic exploration OFF");});
+autoToggle.addEventListener("change",()=>{autoAbilities=autoToggle.checked;setToast(autoAbilities?"Automatic ability cards ON":"Automatic ability cards OFF");});
+exploreToggle.addEventListener("change",()=>{autoExplore=exploreToggle.checked;manualOverride=0;setToast(autoExplore?"Automatic exploration ON":"Automatic exploration OFF");});
 skill.addEventListener("click",()=>{if(skillCooldown>0)return;const {enemy,distance}=nearest();if(!enemy||distance>4){setToast("No enemy in range");return;}enemy.hp=Math.max(0,enemy.hp-22);skillCooldown=7;if(enemy.hp<=0){enemy.alive=false;if(activeEnemy===enemy)endCombat();}setToast("Ability card activated!");});
 $("#attribute").addEventListener("change",e=>{world.attribute=e.target.value;world.attributeColor=palette[e.target.value];setToast(e.target.value+" attribute selected");});
 $("#zoom").addEventListener("input",e=>{document.documentElement.style.setProperty("--zoom",e.target.value);});
