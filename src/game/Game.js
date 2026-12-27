@@ -4,7 +4,7 @@ const canvas=$("#game"),status=$("#status"),hp=$("#player-hp"),enemyHp=$("#enemy
 const levelLabel=$("#level-label"),xpLabel=$("#xp-label"),xpFill=$("#xp-fill"),evolutionOpen=$("#evolution-open"),evolutionPanel=$("#evolution-panel"),evolutionClose=$("#evolution-close"),evolutionCurrent=$("#evolution-current");
 const renderer=new GameRenderer(canvas);
 const world={player:{x:0,z:0,hp:100},cameraYaw:0,attributeColor:[.88,.18,.08],attribute:"PYRUS",trees:[],enemies:[]};
-for(let i=0;i<42;i++){const a=i*2.399,r=8+(i%7)*3;world.trees.push({x:Math.cos(a)*r,z:Math.sin(a)*r});}
+for(let i=0;i<14;i++){const a=i*2.399,r=10+(i%5)*6;world.trees.push({x:Math.cos(a)*r,z:Math.sin(a)*r});}
 const palette={PYRUS:[.88,.18,.08],AQUOS:[.08,.48,.88],VENTUS:[.22,.72,.35],DARKUS:[.38,.22,.62],HAOS:[.94,.78,.22],SUBTERRA:[.64,.42,.20]};
 for(let i=0;i<7;i++){const a=i*2.399,r=9+(i%4)*4;world.enemies.push({id:i,x:Math.cos(a)*r,z:Math.sin(a)*r,hp:60,maxHp:60,alive:true,color:[.48,.24,.68],mode:i%3===0?"hunter":"territorial",cooldown:0,attack:0});}
 let activeEnemy=null,combat=false,autoAbilities=true,autoExplore=false,last=performance.now(),move={x:0,y:0},drag=null,routeIndex=0,manualOverride=0;
