@@ -12,22 +12,26 @@ function lookAt(eye,center,up){const norm=v=>{const l=Math.hypot(...v)||1;return
 function model(x,y,z,sx,sy,sz){return new Float32Array([sx,0,0,0,0,sy,0,0,0,0,sz,0,x,y,z,1]);}
 function sphereData(){const p=[],n=[],lat=18,lon=24;for(let y=0;y<lat;y++)for(let x=0;x<lon;x++){const v=(iy,ix)=>{const a=-Math.PI/2+Math.PI*iy/lat,b=2*Math.PI*ix/lon,c=Math.cos(a);return [c*Math.cos(b),Math.sin(a),c*Math.sin(b)]},a=v(y,x),b=v(y+1,x),c=v(y,x+1),d=v(y+1,x+1);for(const q of [a,c,b,c,d,b]){p.push(...q);n.push(...q);}}return [p,n];}
 function planeData(){return {p:[-1,0,-1,1,0,-1,-1,0,1,-1,0,1,1,0,-1,1,0,1],n:[0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0]};}
+function leafData(){const p=[],n=[];const rows=[[-.02,0],[-.34,.28],[-.46,.58],[-.32,.82],[0,1],[.32,.82],[.46,.58],[.34,.28],[.02,0]];for(let i=0;i<rows.length-1;i++){const [x0,y0]=rows[i],[x1,y1]=rows[i+1];const z0=(1-Math.abs(x0))*.055,z1=(1-Math.abs(x1))*.055;p.push(x0,y0,0,x1,y1,0,0,(y0+y1)/2,.07,x0,y0,0,0,(y0+y1)/2,.07,x1,y1,0);for(let k=0;k<6;k++)n.push(0,0,1);}return {p,n};}
+function rotY(x,y,z,sx,sy,sz,a){const c=Math.cos(a),s=Math.sin(a);return new Float32Array([c*sx,0,-s*sx,0,0,sy,0,0,s*sz,0,c*sz,0,x,y,z,1]);}
 function rand(seed){let x=seed|0;return ()=>{x=(x*1664525+1013904223)|0;return (x>>>0)/4294967296;};}
 export class GameRenderer{
- constructor(canvas){this.canvas=canvas;const gl=this.gl=canvas.getContext("webgl2",{alpha:false,antialias:true});if(!gl)throw Error("WebGL 2 is unavailable on this browser.");this.program=makeProgram(gl);gl.useProgram(this.program);this.loc={mvp:gl.getUniformLocation(this.program,"uMvp"),model:gl.getUniformLocation(this.program,"uModel"),color:gl.getUniformLocation(this.program,"uColor"),light:gl.getUniformLocation(this.program,"uLight")};this.sphere=this.upload(...sphereData());const q=planeData();this.plane=this.upload(q.p,q.n);
+ constructor(canvas){this.canvas=canvas;const gl=this.gl=canvas.getContext("webgl2",{alpha:false,antialias:true});if(!gl)throw Error("WebGL 2 is unavailable on this browser.");this.program=makeProgram(gl);gl.useProgram(this.program);this.loc={mvp:gl.getUniformLocation(this.program,"uMvp"),model:gl.getUniformLocation(this.program,"uModel"),color:gl.getUniformLocation(this.program,"uColor"),light:gl.getUniformLocation(this.program,"uLight")};this.sphere=this.upload(...sphereData());const q=planeData();this.plane=this.upload(q.p,q.n);const lf=leafData();this.leaf=this.upload(lf.p,lf.n);
  // Green Valley is scaled as a world for hand-sized Bakugan: tall trees, boulders and dense ground cover.
  const r=rand(7319);this.grass=[];this.rocks=[];
- for(let i=0;i<190;i++){this.grass.push({x:(r()-.5)*88,z:(r()-.5)*88,scale:.75+r()*.9,phase:r()*6.28});}
+ for(let i=0;i<145;i++){this.grass.push({x:(r()-.5)*88,z:(r()-.5)*88,scale:1.0+r()*1.25,phase:r()*6.28});}
  for(let i=0;i<52;i++){this.rocks.push({x:(r()-.5)*84,z:(r()-.5)*84,sx:.55+r()*1.25,sy:.35+r()*.8,sz:.55+r()*1.2,rot:r()*6.28});}
  gl.enable(gl.DEPTH_TEST);gl.clearColor(.40,.66,.78,1);this.resize();}
  upload(p,n){const gl=this.gl,vao=gl.createVertexArray();gl.bindVertexArray(vao);for(const [data,name] of [[p,"aPosition"],[n,"aNormal"]]){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);const a=gl.getAttribLocation(this.program,name);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,0,0);}gl.bindVertexArray(null);return {vao,count:p.length/3};}
  resize(){const gl=this.gl,d=Math.min(devicePixelRatio||1,1.5),w=Math.max(1,Math.floor(this.canvas.clientWidth*d)),h=Math.max(1,Math.floor(this.canvas.clientHeight*d));this.canvas.width=w;this.canvas.height=h;gl.viewport(0,0,w,h);this.proj=perspective(Math.PI/3,w/h,.1,180);}
  draw(mesh,mdl,color,vp){const gl=this.gl;gl.uniformMatrix4fv(this.loc.mvp,false,matMul(vp,mdl));gl.uniformMatrix4fv(this.loc.model,false,mdl);gl.uniform3f(this.loc.color,...color);gl.bindVertexArray(mesh.vao);gl.drawArrays(gl.TRIANGLES,0,mesh.count);}
  render(world){const gl=this.gl;gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(this.program);gl.uniform3f(this.loc.light,-.35,.85,.4);const p=world.player,yaw=world.cameraYaw;const back=[Math.sin(yaw),Math.cos(yaw)],eye=[p.x-back[0]*8,5.2,p.z-back[1]*8],center=[p.x,0.2,p.z+back[1]*1.8],vp=matMul(this.proj,lookAt(eye,center,[0,1,0]));this.draw(this.plane,model(0,-.08,0,90,1,90),[.22,.39,.25],vp);
- // Large tree trunks and broad canopies make the Bakugan's scale immediately readable.
- for(const t of world.trees){const h=5.2+(Math.abs(t.x*7+t.z*3)%2.4),c=2.4+(Math.abs(t.x+t.z)%1.3);this.draw(this.sphere,model(t.x,h*.48,t.z,.48,h*.52,.48),[.29,.17,.09],vp);this.draw(this.sphere,model(t.x,h+1.1,t.z,c,2.7,c),[.10,.31,.14],vp);this.draw(this.sphere,model(t.x+.8,h+2.3,t.z-.35,c*.72,2.1,c*.76),[.13,.37,.17],vp);}
- // Tall grass in clumps: individual tapered-looking blades are elongated mesh ellipsoids.
- for(const g of this.grass){const dx=g.x-p.x,dz=g.z-p.z;if(dx*dx+dz*dz>48*48)continue;const s=g.scale;for(let b=0;b<3;b++){const a=g.phase+b*2.094,x=g.x+Math.cos(a)*.22*s,z=g.z+Math.sin(a)*.22*s;this.draw(this.sphere,model(x,.48*s,z,.075*s,.62*s,.075*s),b===1?[.20,.43,.16]:[.16,.36,.13],vp);}}
+ // Trees are deliberately enormous: a Bakugan can plausibly perch on a broad leaf.
+ for(const t of world.trees){const h=13.5+(Math.abs(t.x*7+t.z*3)%5),c=4.8+(Math.abs(t.x+t.z)%2.4);this.draw(this.sphere,model(t.x,h*.48,t.z,.72,h*.52,.72),[.27,.15,.08],vp);
+   for(let j=0;j<9;j++){const a=j*2.399+(t.x+t.z)*.07,rad=c*(.35+(j%3)*.22),x=t.x+Math.cos(a)*rad,z=t.z+Math.sin(a)*rad,y=h+1.2+(j%4)*1.25;this.draw(this.leaf,rotY(x,y,z,c*.92, c*.28,c*.18,a),j%3===0?[.10,.34,.12]:j%3===1?[.14,.42,.15]:[.18,.39,.12],vp);}
+ }
+ // Distinct pointed grass blades replace the old round green blobs.
+ for(const g of this.grass){const dx=g.x-p.x,dz=g.z-p.z;if(dx*dx+dz*dz>48*48)continue;const s=g.scale;for(let b=0;b<4;b++){const a=g.phase+b*1.571,x=g.x+Math.cos(a)*.16*s,z=g.z+Math.sin(a)*.16*s;this.draw(this.leaf,rotY(x,.02,z,.34*s,1.35*s,.18*s,a),b%2?[.20,.43,.13]:[.13,.34,.10],vp);}}
  // Rounded boulders and smaller stones scattered through the clearing.
  for(const q of this.rocks){const dx=q.x-p.x,dz=q.z-p.z;if(dx*dx+dz*dz>52*52)continue;this.draw(this.sphere,model(q.x,q.sy*.78,q.z,q.sx,q.sy,q.sz),[.37,.39,.36],vp);}
  // Bakugan remain small relative to the surrounding grass and rocks.
