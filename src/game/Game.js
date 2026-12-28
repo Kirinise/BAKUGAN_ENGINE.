@@ -32,7 +32,11 @@ function update(dt){const p=world.player;if(playerDown){respawnTimer-=dt;if(resp
  let dx=target[0]-p.x,dz=target[1]-p.z,d=Math.hypot(dx,dz);
  if(!hunt&&d<arrivalRadius){routeIndex=(routeIndex+1)%exploreRoute.length;target=exploreRoute[routeIndex];dx=target[0]-p.x;dz=target[1]-p.z;d=Math.hypot(dx,dz);}
  if(d>arrivalRadius){vx=dx/d;vz=dz/d;world.cameraYaw=Math.atan2(vx,vz);}
-}const len=Math.hypot(vx,vz);if(len>1){vx/=len;vz/=len;}p.x=clamp(p.x+vx*5.2*dt,-42,42);p.z=clamp(p.z+vz*5.2*dt,-42,42);
+}const len=Math.hypot(vx,vz);if(len>1){vx/=len;vz/=len;}const previousX=p.x,previousZ=p.z;p.x=clamp(p.x+vx*5.2*dt,-42,42);p.z=clamp(p.z+vz*5.2*dt,-42,42);
+ // A Bakugan ball rolls by the distance travelled: one full circumference equals one full revolution.
+ const travelX=p.x-previousX,travelZ=p.z-previousZ,travel=Math.hypot(travelX,travelZ);
+ if(travel>1e-5){p.rollAxis=[travelZ/travel,-travelX/travel];p.roll=(p.roll??0)+travel/.48;}
+ p.roll??=0;p.rollAxis??=[1,0];
  let {enemy,distance}=nearest();
  for(const e of world.enemies){if(!e.alive)continue;const dx=p.x-e.x,dz=p.z-e.z,d=Math.hypot(dx,dz);if(e.mode==="hunter"&&d<13&&d>1.3){e.x+=dx/d*1.6*dt;e.z+=dz/d*1.6*dt;}else if(e.mode==="territorial"&&d<4.2&&d>1.3){e.x+=dx/d*.65*dt;e.z+=dz/d*.65*dt;}}
  ({enemy,distance}=nearest());
