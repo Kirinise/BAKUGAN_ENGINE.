@@ -64,7 +64,7 @@ export class GameRenderer{
  upload(p,n){const gl=this.gl,vao=gl.createVertexArray();gl.bindVertexArray(vao);for(const [data,name] of [[p,"aPosition"],[n,"aNormal"]]){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);const a=gl.getAttribLocation(this.program,name);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,0,0);}gl.bindVertexArray(null);return {vao,count:p.length/3};}
  resize(){const gl=this.gl,d=Math.min(devicePixelRatio||1,1.5),w=Math.max(1,Math.floor(this.canvas.clientWidth*d)),h=Math.max(1,Math.floor(this.canvas.clientHeight*d));this.canvas.width=w;this.canvas.height=h;gl.viewport(0,0,w,h);this.proj=perspective(Math.PI/3,w/h,.1,180);}
  draw(mesh,mdl,color,vp,material={}){const gl=this.gl;gl.uniformMatrix4fv(this.loc.mvp,false,matMul(vp,mdl));gl.uniformMatrix4fv(this.loc.model,false,mdl);gl.uniform3f(this.loc.color,...color);gl.uniform1f(this.loc.roughness,material.roughness??.82);gl.uniform1f(this.loc.metallic,material.metallic??0);gl.uniform1f(this.loc.alpha,material.alpha??1);gl.bindVertexArray(mesh.vao);gl.drawArrays(gl.TRIANGLES,0,mesh.count);}
- render(world){const gl=this.gl;gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(this.program);gl.uniform3f(this.loc.light,-.35,.85,.4);const p=world.player,yaw=world.cameraYaw;const back=[Math.sin(yaw),Math.cos(yaw)],eye=[p.x-back[0]*8,5.2,p.z-back[1]*8],center=[p.x,0.2,p.z+back[1]*1.8],vp=matMul(this.proj,lookAt(eye,center,[0,1,0]));this.draw(this.plane,model(0,-.08,0,90,1,90),[.22,.39,.25],vp);
+ render(world){const gl=this.gl;gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(this.program);gl.uniform3f(this.loc.light,-.35,.85,.4);const p=world.player,yaw=world.cameraYaw;const back=[Math.sin(yaw),Math.cos(yaw)],distance=8*(world.cameraZoom??1),eye=[p.x-back[0]*distance,5.2*(world.cameraZoom??1),p.z-back[1]*distance],center=[p.x,0.2,p.z+back[1]*1.8],vp=matMul(this.proj,lookAt(eye,center,[0,1,0]));this.draw(this.plane,model(0,-.08,0,90,1,90),[.22,.39,.25],vp);
  // Giant forest trees: broad trunks, spreading buttress roots and high-poly crowns.
  for(const t of world.trees){const h=21+(Math.abs(t.x*7+t.z*3)%8),tr=1.65+(Math.abs(t.x+t.z)%0.75),c=6.5+(Math.abs(t.x-t.z)%2.2);
    this.draw(this.sphere,model(t.x,h*.49,t.z,tr,h*.52,tr),[.25,.135,.075],vp);
@@ -75,6 +75,8 @@ export class GameRenderer{
  }
  // Dense grass and low plants fill the gaps between shrubs and tree roots.
  this.draw(this.grassMesh,model(0,0,0,1,1,1),[.16,.38,.11],vp);
+ // Shrubs are one reusable low-poly mesh; keep nearby ground cover visible without loading the scene with distant draw calls.
+ for(const b of this.bushes){const dx=b.x-p.x,dz=b.z-p.z;if(dx*dx+dz*dz>46*46)continue;const tone=b.tone;const color=tone<.33?[.12,.34,.12]:tone<.66?[.17,.42,.16]:[.22,.38,.12];this.draw(this.bush,rotY(b.x,.02,b.z,b.s,b.s,b.s,b.rot),color,vp);}
  // Rounded boulders and smaller stones scattered through the clearing.
  for(const q of this.rocks){const dx=q.x-p.x,dz=q.z-p.z;if(dx*dx+dz*dz>52*52)continue;this.draw(this.sphere,model(q.x,q.sy*.78,q.z,q.sx,q.sy,q.sz),[.37,.39,.36],vp);}
  // Bakugan remain small relative to the surrounding grass and rocks.
