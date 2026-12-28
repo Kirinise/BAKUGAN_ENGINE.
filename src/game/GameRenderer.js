@@ -29,6 +29,19 @@ function bushData(){
 }
 function planeData(){return {p:[-1,0,-1,1,0,-1,-1,0,1,-1,0,1,1,0,-1,1,0,1],n:[0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0]};}
 function leafData(){const p=[],n=[];const rows=[[-.02,0],[-.34,.28],[-.46,.58],[-.32,.82],[0,1],[.32,.82],[.46,.58],[.34,.28],[.02,0]];for(let i=0;i<rows.length-1;i++){const [x0,y0]=rows[i],[x1,y1]=rows[i+1];const z0=(1-Math.abs(x0))*.055,z1=(1-Math.abs(x1))*.055;p.push(x0,y0,0,x1,y1,0,0,(y0+y1)/2,.07,x0,y0,0,0,(y0+y1)/2,.07,x1,y1,0);for(let k=0;k<6;k++)n.push(0,0,1);}return {p,n};}
+function mergedGrassData(items){
+ const base=leafData(),p=[],n=[];
+ for(const g of items)for(let b=0;b<4;b++){
+  const a=g.phase+b*Math.PI/2,c=Math.cos(a),sn=Math.sin(a),s=g.scale;
+  for(let i=0;i<base.p.length;i+=3){
+   const x=base.p[i]*.34*s,z=base.p[i+2]*.18*s;
+   p.push(g.x+x*c+z*sn,base.p[i+1]*1.35*s+.02,g.z-x*sn+z*c);
+   const nx=base.n[i]*c+base.n[i+2]*sn,nz=-base.n[i]*sn+base.n[i+2]*c;
+   n.push(nx,base.n[i+1],nz);
+  }
+ }
+ return {p,n};
+}
 function rotY(x,y,z,sx,sy,sz,a){const c=Math.cos(a),s=Math.sin(a);return new Float32Array([c*sx,0,-s*sx,0,0,sy,0,0,s*sz,0,c*sz,0,x,y,z,1]);}
 function rootData(){
  const p=[],n=[],segments=16,rings=[{x:0.25,ry:.72,rz:.78},{x:1.15,ry:.48,rz:.58},{x:2.55,ry:.22,rz:.34},{x:4.15,ry:.035,rz:.08}];
@@ -44,7 +57,7 @@ export class GameRenderer{
  constructor(canvas){this.canvas=canvas;const gl=this.gl=canvas.getContext("webgl2",{alpha:false,antialias:true});if(!gl)throw Error("WebGL 2 is unavailable on this browser.");this.program=makeProgram(gl);gl.useProgram(this.program);this.loc={mvp:gl.getUniformLocation(this.program,"uMvp"),model:gl.getUniformLocation(this.program,"uModel"),color:gl.getUniformLocation(this.program,"uColor"),light:gl.getUniformLocation(this.program,"uLight"),roughness:gl.getUniformLocation(this.program,"uRoughness"),metallic:gl.getUniformLocation(this.program,"uMetallic"),alpha:gl.getUniformLocation(this.program,"uAlpha")};this.sphere=this.upload(...sphereData());const q=planeData();this.plane=this.upload(q.p,q.n);const lf=leafData();this.leaf=this.upload(lf.p,lf.n);const rt=rootData();this.root=this.upload(rt.p,rt.n);const bush=bushData();this.bush=this.upload(bush.p,bush.n);
  // Green Valley is scaled as a world for hand-sized Bakugan: tall trees, boulders and dense ground cover.
  const r=rand(7319);this.grass=[];this.rocks=[];this.bushes=[];
- for(let i=0;i<230;i++){this.grass.push({x:(r()-.5)*88,z:(r()-.5)*88,scale:.9+r()*1.35,phase:r()*6.28});}
+ for(let i=0;i<230;i++){this.grass.push({x:(r()-.5)*88,z:(r()-.5)*88,scale:.9+r()*1.35,phase:r()*6.28});}this.grassMesh=this.upload(...Object.values(mergedGrassData(this.grass)));
  for(let i=0;i<86;i++){this.bushes.push({x:(r()-.5)*86,z:(r()-.5)*86,s:.75+r()*1.15,rot:r()*6.28,tone:r()});}
  for(let i=0;i<52;i++){this.rocks.push({x:(r()-.5)*84,z:(r()-.5)*84,sx:.55+r()*1.25,sy:.35+r()*.8,sz:.55+r()*1.2,rot:r()*6.28});}
  gl.enable(gl.DEPTH_TEST);gl.clearColor(.40,.66,.78,1);this.resize();}
@@ -61,7 +74,7 @@ export class GameRenderer{
    for(let j=0;j<12;j++){const a=j*2.399+(t.x+t.z)*.07,rad=c*(.28+(j%4)*.17),x=t.x+Math.cos(a)*rad,z=t.z+Math.sin(a)*rad,y=h+1.5+(j%4)*1.45;this.draw(this.leaf,rotY(x,y,z,c*.95,c*.31,c*.22,a),j%3===0?[.10,.32,.11]:j%3===1?[.13,.39,.14]:[.17,.36,.11],vp);}
  }
  // Dense grass and low plants fill the gaps between shrubs and tree roots.
- for(const g of this.grass){const dx=g.x-p.x,dz=g.z-p.z;if(dx*dx+dz*dz>48*48)continue;const s=g.scale;for(let b=0;b<4;b++){const a=g.phase+b*1.571,x=g.x+Math.cos(a)*.16*s,z=g.z+Math.sin(a)*.16*s;this.draw(this.leaf,rotY(x,.02,z,.34*s,1.35*s,.18*s,a),b%2?[.20,.43,.13]:[.13,.34,.10],vp);}}
+ this.draw(this.grassMesh,model(0,0,0,1,1,1),[.16,.38,.11],vp);
  // Rounded boulders and smaller stones scattered through the clearing.
  for(const q of this.rocks){const dx=q.x-p.x,dz=q.z-p.z;if(dx*dx+dz*dz>52*52)continue;this.draw(this.sphere,model(q.x,q.sy*.78,q.z,q.sx,q.sy,q.sz),[.37,.39,.36],vp);}
  // Bakugan remain small relative to the surrounding grass and rocks.
