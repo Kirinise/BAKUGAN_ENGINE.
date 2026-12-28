@@ -3,7 +3,7 @@ const $=s=>document.querySelector(s);
 const canvas=$("#game"),status=$("#status"),hp=$("#player-hp"),enemyHp=$("#enemy-hp"),enemyName=$("#enemy-name"),combatTag=$("#combat-tag"),autoToggle=$("#auto-abilities"),exploreToggle=$("#auto-explore"),skill=$("#skill"),toast=$("#toast"),joystick=$("#joystick"),stick=$("#stick");
 const levelLabel=$("#level-label"),xpLabel=$("#xp-label"),xpFill=$("#xp-fill"),evolutionOpen=$("#evolution-open"),evolutionPanel=$("#evolution-panel"),evolutionClose=$("#evolution-close"),evolutionCurrent=$("#evolution-current");
 const renderer=new GameRenderer(canvas);
-const world={player:{x:0,z:0,hp:100},cameraYaw:0,attributeColor:[.88,.18,.08],attribute:"PYRUS",trees:[],enemies:[]};
+const world={player:{x:0,z:0,hp:100},cameraYaw:0,cameraZoom:1,attributeColor:[.88,.18,.08],attribute:"PYRUS",trees:[],enemies:[]};
 for(let i=0;i<14;i++){const a=i*2.399,r=10+(i%5)*6;world.trees.push({x:Math.cos(a)*r,z:Math.sin(a)*r});}
 const palette={PYRUS:[.88,.18,.08],AQUOS:[.08,.48,.88],VENTUS:[.22,.72,.35],DARKUS:[.38,.22,.62],HAOS:[.94,.78,.22],SUBTERRA:[.64,.42,.20]};
 for(let i=0;i<7;i++){const a=i*2.399,r=9+(i%4)*4;world.enemies.push({id:i,x:Math.cos(a)*r,z:Math.sin(a)*r,hp:60,maxHp:60,alive:true,color:[.48,.24,.68],mode:i%3===0?"hunter":"territorial",cooldown:0,attack:0});}
@@ -45,6 +45,7 @@ function update(dt){const p=world.player;if(playerDown){respawnTimer-=dt;if(resp
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);renderer.render(world);requestAnimationFrame(frame);}requestAnimationFrame(frame);
 function setMove(e){const r=joystick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,l=Math.hypot(dx,dy),m=Math.min(1,l/38);move={x:l?dx/l*m:0,y:l?-dy/l*m:0};stick.style.transform=`translate(${move.x*28}px,${-move.y*28}px)`;}
 joystick.addEventListener("pointerdown",e=>{joystick.setPointerCapture(e.pointerId);setMove(e);});joystick.addEventListener("pointermove",e=>{if(joystick.hasPointerCapture(e.pointerId))setMove(e);});const stopMove=()=>{move={x:0,y:0};stick.style.transform="translate(0,0)";};joystick.addEventListener("pointerup",stopMove);joystick.addEventListener("pointercancel",stopMove);
+canvas.addEventListener("wheel",e=>{e.preventDefault();world.cameraZoom=clamp(world.cameraZoom+Math.sign(e.deltaY)*.08,.65,1.8);},{passive:false});
 canvas.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);});canvas.addEventListener("pointermove",e=>{if(!drag)return;world.cameraYaw+=(e.clientX-drag.x)*.006;drag={x:e.clientX,y:e.clientY};});canvas.addEventListener("pointerup",()=>drag=null);canvas.addEventListener("pointercancel",()=>drag=null);
 autoToggle.addEventListener("change",()=>{autoAbilities=autoToggle.checked;setToast(autoAbilities?"Automatic ability cards ON":"Automatic ability cards OFF");});
 exploreToggle.addEventListener("change",()=>{autoExplore=exploreToggle.checked;manualOverride=0;setToast(autoExplore?"Automatic exploration ON":"Automatic exploration OFF");});
