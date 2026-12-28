@@ -11,12 +11,11 @@ function perspective(fovy,aspect,n,f){const q=1/Math.tan(fovy/2),nf=1/(n-f);retu
 function lookAt(eye,center,up){const norm=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l)},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],sub=(a,b)=>a.map((x,i)=>x-b[i]);const z=norm(sub(eye,center)),x=norm(cross(up,z)),y=cross(z,x);return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-x.reduce((s,v,i)=>s+v*eye[i],0),-y.reduce((s,v,i)=>s+v*eye[i],0),-z.reduce((s,v,i)=>s+v*eye[i],0),1]);}
 function model(x,y,z,sx,sy,sz){return new Float32Array([sx,0,0,0,0,sy,0,0,0,0,sz,0,x,y,z,1]);}
 function rollingModel(x,y,z,r,axisX,axisZ,angle){
- // Rotation around the horizontal travel axis, then translate to the ground contact height.
+ // Rodrigues rotation about the horizontal axis perpendicular to the travel direction.
  const len=Math.hypot(axisX,axisZ)||1,ax=axisX/len,az=axisZ/len,c=Math.cos(angle),sn=Math.sin(angle),t=1-c;
- const m00=c+ax*ax*t,m01=ax*az*t,m02=-az*sn;
- const m10=ax*az*t,m11=c+az*az*t,m12=ax*sn;
- const m20=az*sn,m21=-ax*sn,m22=c;
- return new Float32Array([m00*r,m10*r,m20*r,0,m01*r,m11*r,m21*r,0,m02*r,m12*r,m22*r,0,x,r,z,1]);
+ const m00=c+ax*ax*t,m02=ax*az*t,m20=ax*az*t,m22=c+az*az*t;
+ const m10=az*sn,m01=-az*sn,m12=-ax*sn,m21=ax*sn;
+ return new Float32Array([m00*r,m10*r,m20*r,0,m01*r,c*r,m21*r,0,m02*r,m12*r,m22*r,0,x,r,z,1]);
 }
 function sphereData(){const p=[],n=[],lat=40,lon=56;for(let y=0;y<lat;y++)for(let x=0;x<lon;x++){const v=(iy,ix)=>{const a=-Math.PI/2+Math.PI*iy/lat,b=2*Math.PI*ix/lon,c=Math.cos(a);return [c*Math.cos(b),Math.sin(a),c*Math.sin(b)]},a=v(y,x),b=v(y+1,x),c=v(y,x+1),d=v(y+1,x+1);for(const q of [a,c,b,c,d,b]){p.push(...q);n.push(...q);}}return [p,n];}
 function bushData(){
