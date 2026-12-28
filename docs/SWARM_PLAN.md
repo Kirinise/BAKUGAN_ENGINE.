@@ -47,3 +47,13 @@ Acceptance: card slots remain visible at phone widths; controls avoid overlap; r
 3. Implement and verify the first asset-loading path.
 4. Optimize environment draw calls for mobile.
 5. Run responsive UI checks and request device validation for iPad/phone.
+
+## Execution log — 2026-12-28
+- Combat/progression lane merged into the integration branch via PR #1 (squash commit `410a2c53550b0d459f5ac6c8017cd8396caaa813`).
+  - Added player recovery after HP reaches zero.
+  - AUTO ABILITIES uses GUARD at 55 HP or below when ready.
+- Rendering lane merged into the integration branch via PR #2 (squash commit `d3f16a1fdf9b9d21c2100bf7f0b0a7b0b6da8212`).
+  - Static grass geometry is merged into one mesh; the render loop issues one grass draw call instead of up to 920.
+- Model lane: `src/assets/` did not exist on the inspected default branch; no STL parts were found at that path. Model integration is blocked until the user uploads the STL parts to the repository or supplies a GLB.
+- Device UI lane: responsive CSS already exists; real phone/iPad validation remains pending.
+- No automated test command is configured at the repository root; no browser/device tests were run during this work.
