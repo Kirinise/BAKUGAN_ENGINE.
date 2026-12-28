@@ -44,7 +44,7 @@ function parseBinarySTL(bytes){
 }
 function parseASCIISTL(text){
   const vertices=[];
-  const re=/vertex\\s+([-+0-9.eE]+)\\s+([-+0-9.eE]+)\\s+([-+0-9.eE]+)/g;
+  const re=/vertex\s+([-+0-9.eE]+)\s+([-+0-9.eE]+)\s+([-+0-9.eE]+)/g;
   let match;
   while((match=re.exec(text)))vertices.push(match.slice(1,4).map(Number));
   if(!vertices.length||vertices.length%3!==0)throw new Error("ASCII STL contains an invalid vertex list.");
@@ -61,7 +61,7 @@ export function parseSTL(input){
     if(84+count*50===bytes.byteLength)return parseBinarySTL(bytes);
   }
   const text=new TextDecoder().decode(bytes);
-  if(/^\\s*solid\\b/i.test(text)&&/\\bvertex\\s+/i.test(text))return parseASCIISTL(text);
+  if(/^\s*solid\b/i.test(text)&&/\bvertex\s+/i.test(text))return parseASCIISTL(text);
   throw new Error("File is neither a valid binary nor a supported ASCII STL.");
 }
 export async function loadSTL(url){
