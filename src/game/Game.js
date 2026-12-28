@@ -54,6 +54,6 @@ evolutionClose.addEventListener("click",()=>{evolutionPanel.hidden=true;});
 evolutionPanel.addEventListener("click",e=>{if(e.target===evolutionPanel)evolutionPanel.hidden=true;});
 updateProgress();updateCardUI();
 $("#attribute").addEventListener("change",e=>{world.attribute=e.target.value;world.attributeColor=palette[e.target.value];setToast(e.target.value+" attribute selected");});
-$("#zoom").addEventListener("input",e=>{document.documentElement.style.setProperty("--zoom",e.target.value);});
+const zoomControl=$("#zoom");if(zoomControl)zoomControl.addEventListener("input",e=>{document.documentElement.style.setProperty("--zoom",e.target.value);});
 new ResizeObserver(()=>renderer.resize()).observe(canvas);
 window.addEventListener("error",e=>{status.textContent="ERROR: "+e.message;});
