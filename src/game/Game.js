@@ -2,6 +2,17 @@ import { GameRenderer } from "./GameRenderer.js";
 const $=s=>document.querySelector(s);
 const canvas=$("#game"),status=$("#status"),hp=$("#player-hp"),enemyHp=$("#enemy-hp"),enemyName=$("#enemy-name"),combatTag=$("#combat-tag"),autoToggle=$("#auto-abilities"),exploreToggle=$("#auto-explore"),skill=$("#skill"),toast=$("#toast"),joystick=$("#joystick"),stick=$("#stick");
 const levelLabel=$("#level-label"),xpLabel=$("#xp-label"),xpFill=$("#xp-fill"),evolutionOpen=$("#evolution-open"),evolutionPanel=$("#evolution-panel"),evolutionClose=$("#evolution-close"),evolutionCurrent=$("#evolution-current");
+const garage=$("#bakugan-select-panel"),garageOpen=$("#bakugan-select-open"),garageClose=$("#bakugan-select-close"),speciesSelect=$("#player-bakugan-select"),previewBall=$("#preview-ball"),previewOpen=$("#preview-open"),previewLabel=$("#garage-preview-label"),confirmBakugan=$("#confirm-bakugan");
+let chosenSpecies="Infinity Dragonoid",previewForm="ball";
+function updateGarage(){speciesSelect.value=chosenSpecies;previewBall.classList.toggle("active",previewForm==="ball");previewOpen.classList.toggle("active",previewForm==="open");previewLabel.textContent="Previewing "+chosenSpecies+" · "+(previewForm==="ball"?"Ball Form":"Open Form");world.playerSpecies=chosenSpecies;world.previewForm=previewForm;}
+garageOpen.addEventListener("click",()=>{updateGarage();garage.hidden=false;});
+garageClose.addEventListener("click",()=>{garage.hidden=true;});
+garage.addEventListener("click",e=>{if(e.target===garage)garage.hidden=true;});
+speciesSelect.addEventListener("change",()=>{chosenSpecies=speciesSelect.value;updateGarage();});
+previewBall.addEventListener("click",()=>{previewForm="ball";updateGarage();});
+previewOpen.addEventListener("click",()=>{previewForm="open";updateGarage();});
+confirmBakugan.addEventListener("click",()=>{world.playerSpecies=chosenSpecies;world.formOpen=previewForm==="open"?1:0;formOpen=world.formOpen;garage.hidden=true;setToast(chosenSpecies+" selected");});
+updateGarage();
 const renderer=new GameRenderer(canvas);
 const palette={
  PYRUS:{primary:[.88,.18,.08],secondary:[1,.78,.10]},
