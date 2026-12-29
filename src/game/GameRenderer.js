@@ -255,7 +255,7 @@ export class GameRenderer{
  const primary=world.attributeColor??[.88,.18,.08];
  const secondary=world.secondaryAttributeColor??[1,.72,.12];
  const form=clamp01(world.formOpen??(world.combat?1:0));
- const yaw=world.activeEnemy?Math.atan2(world.activeEnemy.x-p.x,world.activeEnemy.z-p.z):world.cameraYaw;
+ const playerFacingYaw=world.activeEnemy?Math.atan2(world.activeEnemy.x-p.x,world.activeEnemy.z-p.z):world.cameraYaw;
  const attack=world.playerAttackTimer>0?Math.sin(clamp01(1-world.playerAttackTimer/.48)*Math.PI):0;
  if(form<.999){
   const ball=model(p.x,.49,p.z,.493,.493,.493);
@@ -267,7 +267,7 @@ export class GameRenderer{
  if(form>.08&&this.infinityParts&&this.infinityBounds){
   // Scale-in is an explicit transition placeholder until verified CAD pivots are supplied.
   const opening=clamp01((form-.08)/.92);
-  const actorModel=infinityActorMatrix(this.infinityBounds,p.x,p.z,yaw,attack,.08+.92*opening);
+  const actorModel=infinityActorMatrix(this.infinityBounds,p.x,p.z,playerFacingYaw,attack,.08+.92*opening);
   const colors=infinityPartColors(primary,secondary,world.attribute);
   for(const [name,mesh] of Object.entries(this.infinityParts)){
    this.draw(mesh,actorModel,colors[name]??primary,vp,{roughness:.3,metallic:.38});
