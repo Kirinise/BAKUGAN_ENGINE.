@@ -87,8 +87,8 @@ function bushData(){
 }
 function pathStripData(points,width=3.8){
  const p=[],n=[];
- for(let i=0;i<points.length-1;i++){
-  const a=points[i],b=points[i+1],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz)||1,nx=-dz/len*width*.5,nz=dx/len*width*.5;
+ for(let i=0;i<points.length;i++){
+  const a=points[i],b=points[(i+1)%points.length],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz)||1,nx=-dz/len*width*.5,nz=dx/len*width*.5;
   const A=[a[0]+nx,-.035,a[1]+nz],B=[a[0]-nx,-.035,a[1]-nz],C=[b[0]+nx,-.035,b[1]+nz],D=[b[0]-nx,-.035,b[1]-nz];
   for(const q of [A,B,C,B,D,C]){p.push(...q);n.push(0,1,0);}
  }
@@ -99,7 +99,7 @@ function pointSegmentDistance(x,z,a,b){
  return Math.hypot(x-(a[0]+dx*t),z-(a[1]+dz*t));
 }
 function nearTravelPath(x,z,path,radius){
- for(let i=0;i<path.length-1;i++)if(pointSegmentDistance(x,z,path[i],path[i+1])<radius)return true;
+ for(let i=0;i<path.length;i++)if(pointSegmentDistance(x,z,path[i],path[(i+1)%path.length])<radius)return true;
  return false;
 }
 function planeData(){return {p:[-1,0,-1,1,0,-1,-1,0,1,-1,0,1,1,0,-1,1,0,1],n:[0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0]};}
