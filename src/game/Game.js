@@ -24,6 +24,16 @@ const exploreRoute=[[-36,-31],[-24,-34],[-10,-33],[5,-32],[20,-29],[32,-20],[34,
 world.travelPath=exploreRoute;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function setToast(s){toast.textContent=s;toast.classList.add("show");clearTimeout(setToast.timer);setToast.timer=setTimeout(()=>toast.classList.remove("show"),1500);}
+function hasClearLineOfSight(ax,az,bx,bz){
+ const obstacles=renderer.collisionObstacles??[];
+ for(const o of obstacles){
+  const dx=bx-ax,dz=bz-az,len=dx*dx+dz*dz||1;
+  const t=clamp(((o.x-ax)*dx+(o.z-az)*dz)/len,0,1);
+  const qx=ax+dx*t,qz=az+dz*t;
+  if(Math.hypot(o.x-qx,o.z-qz)<o.r+.35)return false;
+ }
+ return true;
+}
 function nearest(){let best=null,d=Infinity;for(const e of world.enemies){if(!e.alive)continue;const q=Math.hypot(e.x-world.player.x,e.z-world.player.z);if(q<d){best=e;d=q;}}return {enemy:best,distance:d};}
 function startCombat(e){if(combat)return;combat=true;world.combat=true;world.combatFormStarted=performance.now();activeEnemy=e;combatTag.textContent="AUTO COMBAT";combatTag.classList.add("active");enemyName.textContent=e.mode==="hunter"?"HUNTER BAKUGAN":"TERRITORIAL BAKUGAN";setToast("Enemy encounter!");}
 function xpNeeded(){return 100+level*25;}
@@ -47,9 +57,11 @@ function update(dt){const p=world.player;if(playerDown){respawnTimer-=dt;if(resp
  if(travel>1e-5){p.rollAxis=[travelZ/travel,-travelX/travel];p.roll=(p.roll??0)+travel/.48;}
  p.roll??=0;p.rollAxis??=[1,0];
  let {enemy,distance}=nearest();
- for(const e of world.enemies){if(!e.alive)continue;const dx=p.x-e.x,dz=p.z-e.z,d=Math.hypot(dx,dz);if(e.mode==="hunter"&&d<13&&d>1.3){e.x+=dx/d*1.6*dt;e.z+=dz/d*1.6*dt;}else if(e.mode==="territorial"&&d<4.2&&d>1.3){e.x+=dx/d*.65*dt;e.z+=dz/d*.65*dt;}}
+ // Enemies do not path through scenery. They remain at their spawn points until
+ // the player reaches them with an unobstructed line of sight.
  ({enemy,distance}=nearest());
- if(!combat&&enemy&&((enemy.mode==="hunter"&&distance<2.8)||(enemy.mode==="territorial"&&distance<2.15)))startCombat(enemy);
+ if(!combat&&enemy&&hasClearLineOfSight(p.x,p.z,enemy.x,enemy.z)&&
+   ((enemy.mode==="hunter"&&distance<2.8)||(enemy.mode==="territorial"&&distance<2.15)))startCombat(enemy);
  if(combat&&activeEnemy){const e=activeEnemy;if(!e.alive||Math.hypot(e.x-p.x,e.z-p.z)>18){endCombat();return;}const d=Math.hypot(e.x-p.x,e.z-p.z);if(d>1.35){e.x+=(p.x-e.x)/d*1.9*dt;e.z+=(p.z-e.z)/d*1.9*dt;}else{e.attack-=dt;if(e.attack<=0){p.hp=Math.max(0,p.hp-5);e.attack=1.6;}}e.cooldown-=dt;if(d<2.5&&e.cooldown<=0){e.hp=Math.max(0,e.hp-9);e.cooldown=.85;}if(autoAbilities&&d<3.2){if(p.hp<=55&&cardCooldowns[2]<=0)activateCard(2,e);else{const ready=cardCooldowns.findIndex((v,i)=>v<=0&&i!==2);if(ready>=0)activateCard(ready,e);}}if(e.hp<=0){defeatEnemy(e);}}
  if(p.hp<=0&&!playerDown){p.hp=0;playerDown=true;respawnTimer=3;endCombat();setToast("BAKUGAN DOWN · RECOVERING");}
  for(let i=0;i<cardCooldowns.length;i++)cardCooldowns[i]=Math.max(0,cardCooldowns[i]-dt);
