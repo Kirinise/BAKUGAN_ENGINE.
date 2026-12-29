@@ -6,3 +6,9 @@
 .garage-forms button.active{background:#87502c;border-color:#ffc66c}
 .garage-confirm{width:100%;margin-top:12px}
 #bakugan-select-panel{z-index:15}
+
+.garage-label{display:block;margin:14px 0 7px;color:#b9cbd8;font-size:9px;font-weight:800;letter-spacing:.14em}
+.garage-select{width:100%;padding:12px;background:#0b1a25;color:#fff;border:1px solid #ffffff45;border-radius:9px;font-weight:800}
+.garage-forms{display:grid;grid-template-columns:1fr 1fr;gap:8px}.garage-forms button{padding:12px 6px;background:#304b60;border:1px solid #ffffff35;font-size:10px}
+.garage-forms button.active{background:#87502c;border-color:#ffc66c}
+.garage-confirm{width:100%;margin-top:12px}#bakugan-select-panel{z-index:15}
