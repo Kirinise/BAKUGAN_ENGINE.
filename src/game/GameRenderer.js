@@ -1,5 +1,6 @@
 import { loadInfinityDragonoidAssembly } from "./InfinityDragonoidAssembly.js";
 import { infinityDragonoidPose } from "./InfinityDragonoidRig.js";
+import { TIGRERRA_MODEL_DATA } from "./TigrerraModels.js";
 
 const VS=`#version 300 es
 in vec3 aPosition; in vec3 aNormal; uniform mat4 uMvp; uniform mat4 uModel; out vec3 vNormal; out vec3 vWorld;
@@ -226,6 +227,36 @@ export class GameRenderer{
    p.x=zOnly[0];p.z=zOnly[1];
   }
  }
+ drawTigrerraBakugan(enemy,world,vp){
+  const palette=enemy.palette??{primary:enemy.color,secondary:[.82,.82,.72]};
+  const primary=palette.primary,secondary=palette.secondary;
+  const ball=model(enemy.x,.48,enemy.z,.48,.48,.48);
+  if(!world.combat||world.activeEnemyId!==enemy.id){
+   this.ballPanels.forEach((mesh,i)=>this.draw(mesh,ball,i%2?secondary:primary,vp,{roughness:.27,metallic:.3}));
+   this.draw(this.ballCapTop,ball,secondary,vp,{roughness:.25,metallic:.34});
+   this.draw(this.ballCapBottom,ball,primary,vp,{roughness:.25,metallic:.34});
+   this.draw(this.ballRidge,ball,[.76,.68,.34],vp,{roughness:.25,metallic:.45});
+   return;
+  }
+  const parts=TIGRERRA_MODEL_DATA[enemy.species];
+  if(!parts)return;
+  const yaw=Math.atan2(world.player.x-enemy.x,world.player.z-enemy.z);
+  const c=Math.cos(yaw),s=Math.sin(yaw);
+  const base=new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,enemy.x,0,enemy.z,1]);
+  const blade=enemy.species==="Blade Tigrerra";
+  const scale=blade?.76:.82;
+  const mat={
+   primary,secondary,metal:[.46,.50,.55],
+   accent:blade?[.82,.72,.28]:[.72,.62,.34],
+   dark:[.12,.13,.16],
+   glow:enemy.attribute==="HAOS"?[.25,.88,1]:secondary
+  };
+  for(const [,pos,size,role] of parts){
+   const local=model(pos[0],pos[1],pos[2],size[0],size[1],size[2]);
+   const worldPart=matMul(base,matMul(model(0,0,0,scale,scale,scale),local));
+   this.draw(this.sphere,worldPart,mat[role]??primary,vp,{roughness:.32,metallic:role==="metal"?.55:.24});
+  }
+ }
  upload(p,n){const gl=this.gl,vao=gl.createVertexArray();gl.bindVertexArray(vao);for(const [data,name] of [[p,"aPosition"],[n,"aNormal"]]){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);const a=gl.getAttribLocation(this.program,name);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,0,0);}gl.bindVertexArray(null);return {vao,count:p.length/3};}
  resize(){const d=Math.min(window.devicePixelRatio||1,1.5),w=Math.max(1,Math.floor(this.canvas.clientWidth*d)),h=Math.max(1,Math.floor(this.canvas.clientHeight*d));this.canvas.width=w;this.canvas.height=h;if(this.fallback){this.ctx.setTransform(d,0,0,d,0,0);return;}const gl=this.gl;gl.viewport(0,0,w,h);this.proj=perspective(Math.PI/3,w/h,.1,180);}
  draw(mesh,mdl,color,vp,material={}){const gl=this.gl;gl.uniformMatrix4fv(this.loc.mvp,false,matMul(vp,mdl));gl.uniformMatrix4fv(this.loc.model,false,mdl);gl.uniform3f(this.loc.color,...color);gl.uniform1f(this.loc.roughness,material.roughness??.82);gl.uniform1f(this.loc.metallic,material.metallic??0);gl.uniform1f(this.loc.alpha,material.alpha??1);gl.bindVertexArray(mesh.vao);gl.drawArrays(gl.TRIANGLES,0,mesh.count);}
@@ -276,7 +307,9 @@ export class GameRenderer{
 
  for(const e of world.enemies){
   if(!e.alive)continue;
-  if(world.combat&&world.activeEnemyId===e.id&&this.infinityParts&&this.infinityBounds){
+  if(e.species==="Tigrerra"||e.species==="Blade Tigrerra"){
+   this.drawTigrerraBakugan(e,world,vp);
+  }else if(world.combat&&world.activeEnemyId===e.id&&this.infinityParts&&this.infinityBounds){
    const palette=e.palette??{primary:e.color,secondary:[1,.78,.18]};
    const yaw=Math.atan2(p.x-e.x,p.z-e.z);
    const attack=world.enemyAttackTimer>0?Math.sin(clamp01(1-world.enemyAttackTimer/.52)*Math.PI):0;
