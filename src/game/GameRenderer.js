@@ -250,35 +250,28 @@ export class GameRenderer{
  for(const b of this.bushes){const dx=b.x-p.x,dz=b.z-p.z;if(dx*dx+dz*dz>46*46)continue;const tone=b.tone;const color=tone<.33?[.12,.34,.12]:tone<.66?[.17,.42,.16]:[.22,.38,.12];this.draw(this.bush,rotY(b.x,.02,b.z,b.s,b.s,b.s,b.rot),color,vp);}
  // Rounded boulders and smaller stones scattered through the clearing.
  for(const q of this.rocks){const dx=q.x-p.x,dz=q.z-p.z;if(dx*dx+dz*dz>52*52)continue;this.draw(this.sphere,model(q.x,q.sy*.78,q.z,q.sx,q.sy,q.sz),[.37,.39,.36],vp);}
- // The player's actual 11-part Infinity Dragonoid assembly is used in BOTH forms.
- // Exploration = folded Ball Form; combat = unfolded Open Form. No generic sphere placeholder.
- if(this.infinityParts&&this.infinityBounds){
-  const primary=world.attributeColor??[.88,.18,.08];
-  const secondary=world.secondaryAttributeColor??[1,.72,.12];
-  const form=clamp01(world.formOpen??(world.combat?1:0));
-  const target=world.activeEnemy;
-  const yaw=target?Math.atan2(target.x-p.x,target.z-p.z):world.cameraYaw;
-  const attack=world.playerAttackTimer>0?Math.sin(clamp01(1-world.playerAttackTimer/.48)*Math.PI):0;
+ // Closed Ball Form uses a stable spherical shell. The supplied STL assembly is an
+ // Open Form source; its undocumented hinge pivots must NOT be guessed for closure.
+ const primary=world.attributeColor??[.88,.18,.08];
+ const secondary=world.secondaryAttributeColor??[1,.72,.12];
+ const form=clamp01(world.formOpen??(world.combat?1:0));
+ const yaw=world.activeEnemy?Math.atan2(world.activeEnemy.x-p.x,world.activeEnemy.z-p.z):world.cameraYaw;
+ const attack=world.playerAttackTimer>0?Math.sin(clamp01(1-world.playerAttackTimer/.48)*Math.PI):0;
+ if(form<.999){
+  const ball=model(p.x,.49,p.z,.493,.493,.493);
+  this.ballPanels.forEach((mesh,i)=>this.draw(mesh,ball,i%2?secondary:primary,vp,{roughness:.26,metallic:.34}));
+  this.draw(this.ballCapTop,ball,secondary,vp,{roughness:.24,metallic:.32});
+  this.draw(this.ballCapBottom,ball,primary,vp,{roughness:.24,metallic:.32});
+  this.draw(this.ballRidge,ball,[.82,.58,.12],vp,{roughness:.25,metallic:.48});
+ }
+ if(form>=.999&&this.infinityParts&&this.infinityBounds){
   const actorModel=infinityActorMatrix(this.infinityBounds,p.x,p.z,yaw,attack,1);
-  const pose=infinityDragonoidPose(form);
-  // Visible attack beat: body recoil plus articulated head and wing movement.
-  if(attack>0){
-   if(pose.left_wing)pose.left_wing.angle-=attack*.22;
-   if(pose.right_wing)pose.right_wing.angle+=attack*.22;
-   if(pose.left_head)pose.left_head.angle-=attack*.18;
-   if(pose.right_head)pose.right_head.angle-=attack*.18;
-   if(pose.neck)pose.neck.angle-=attack*.10;
-  }
   const colors=infinityPartColors(primary,secondary,world.attribute);
   for(const [name,mesh] of Object.entries(this.infinityParts)){
-   const joint=pose[name];
-   const partModel=joint?matMul(actorModel,pivotRotation(joint.axis,joint.angle,joint.pivot)):actorModel;
-   this.draw(mesh,partModel,colors[name]??primary,vp,{roughness:.3,metallic:.38});
+   this.draw(mesh,actorModel,colors[name]??primary,vp,{roughness:.3,metallic:.38});
   }
- }else{
-  // Do not disguise a failed STL load as a fake Bakugan ball.
-  // The model loader exposes its failure in the browser console.
  }
+
  for(const e of world.enemies){
   if(!e.alive)continue;
   if(world.combat&&world.activeEnemyId===e.id&&this.infinityParts&&this.infinityBounds){
