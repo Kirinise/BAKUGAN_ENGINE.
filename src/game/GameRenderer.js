@@ -18,7 +18,34 @@ function rollingModel(x,y,z,r,axisX,axisZ,angle){
  return new Float32Array([m00*r,m10*r,m20*r,0,m01*r,c*r,m21*r,0,m02*r,m12*r,m22*r,0,x,r,z,1]);
 }
 function sphereData(){const p=[],n=[],lat=40,lon=56;for(let y=0;y<lat;y++)for(let x=0;x<lon;x++){const v=(iy,ix)=>{const a=-Math.PI/2+Math.PI*iy/lat,b=2*Math.PI*ix/lon,c=Math.cos(a);return [c*Math.cos(b),Math.sin(a),c*Math.sin(b)]},a=v(y,x),b=v(y+1,x),c=v(y,x+1),d=v(y+1,x+1);for(const q of [a,c,b,c,d,b]){p.push(...q);n.push(...q);}}return [p,n];}
-function bushData(){
+
+// A segmented mechanical shell for the closed Pyrus Dragonoid ball.
+// These are original procedural game meshes, not the user's supplied STL geometry.
+function shellPatchData(phi0,phi1,lat0,lat1){
+ const p=[],n=[],steps=10,rings=8,rad=.493;
+ for(let j=0;j<rings;j++)for(let i=0;i<steps;i++){
+  const a=phi0+(phi1-phi0)*i/steps,b=phi0+(phi1-phi0)*(i+1)/steps;
+  const v0=lat0+(lat1-lat0)*j/rings,v1=lat0+(lat1-lat0)*(j+1)/rings;
+  const point=(u,v)=>[rad*Math.cos(v)*Math.cos(u),rad*Math.sin(v),rad*Math.cos(v)*Math.sin(u)];
+  const A=point(a,v0),B=point(b,v0),C=point(a,v1),D=point(b,v1);
+  for(const q of [A,B,C,B,D,C]){p.push(...q);const m=Math.hypot(...q)||1;n.push(q[0]/m,q[1]/m,q[2]/m);}
+ }
+ return {p,n};
+}
+function goldRidgeData(){
+ const p=[],n=[],segments=48,major=.505,minor=.012;
+ for(let i=0;i<segments;i++){
+  const a=i/segments*Math.PI*2,b=(i+1)/segments*Math.PI*2;
+  for(let j=0;j<8;j++){
+   const u=j/8*Math.PI*2,v=(j+1)/8*Math.PI*2;
+   const point=(t,q)=>[(major+minor*Math.cos(q))*Math.cos(t),minor*Math.sin(q),(major+minor*Math.cos(q))*Math.sin(t)];
+   const A=point(a,u),B=point(b,u),C=point(a,v),D=point(b,v);
+   for(const q of [A,B,C,B,D,C]){p.push(...q);const m=Math.hypot(q[0]/major,q[1]/minor,q[2]/major)||1;n.push(q[0]/major/m,q[1]/minor/m,q[2]/major/m);}
+  }
+ }
+ return {p,n};
+}
+\nfunction bushData(){
  const p=[],n=[],lat=12,lon=16;
  const lobes=[
   {x:0,y:.42,z:0,sx:.78,sy:.58,sz:.70},
@@ -61,7 +88,13 @@ function rootData(){
 }
 function rand(seed){let x=seed|0;return ()=>{x=(x*1664525+1013904223)|0;return (x>>>0)/4294967296;};}
 export class GameRenderer{
- constructor(canvas){this.canvas=canvas;const gl=this.gl=canvas.getContext("webgl2",{alpha:false,antialias:true});if(!gl)throw Error("WebGL 2 is unavailable on this browser.");this.program=makeProgram(gl);gl.useProgram(this.program);this.loc={mvp:gl.getUniformLocation(this.program,"uMvp"),model:gl.getUniformLocation(this.program,"uModel"),color:gl.getUniformLocation(this.program,"uColor"),light:gl.getUniformLocation(this.program,"uLight"),roughness:gl.getUniformLocation(this.program,"uRoughness"),metallic:gl.getUniformLocation(this.program,"uMetallic"),alpha:gl.getUniformLocation(this.program,"uAlpha")};this.sphere=this.upload(...sphereData());const q=planeData();this.plane=this.upload(q.p,q.n);const lf=leafData();this.leaf=this.upload(lf.p,lf.n);const rt=rootData();this.root=this.upload(rt.p,rt.n);const bush=bushData();this.bush=this.upload(bush.p,bush.n);
+ constructor(canvas){this.canvas=canvas;const gl=this.gl=canvas.getContext("webgl2",{alpha:false,antialias:true});if(!gl)throw Error("WebGL 2 is unavailable on this browser.");this.program=makeProgram(gl);gl.useProgram(this.program);this.loc={mvp:gl.getUniformLocation(this.program,"uMvp"),model:gl.getUniformLocation(this.program,"uModel"),color:gl.getUniformLocation(this.program,"uColor"),light:gl.getUniformLocation(this.program,"uLight"),roughness:gl.getUniformLocation(this.program,"uRoughness"),metallic:gl.getUniformLocation(this.program,"uMetallic"),alpha:gl.getUniformLocation(this.program,"uAlpha")};this.sphere=this.upload(...sphereData());
+ // Eight curved shell panels leave dark mechanical seams visible while rolling.
+ this.ballPanels=[];
+ for(let i=0;i<8;i++){const a=i*Math.PI/4+.035,b=(i+1)*Math.PI/4-.035;this.ballPanels.push(this.upload(...Object.values(shellPatchData(a,b,-1.18,1.18))));}
+ this.ballCapTop=this.upload(...Object.values(shellPatchData(0,Math.PI*2,1.20,Math.PI/2-.025)));
+ this.ballCapBottom=this.upload(...Object.values(shellPatchData(0,Math.PI*2,-Math.PI/2+.025,-1.20)));
+ this.ballRidge=this.upload(...Object.values(goldRidgeData()));const q=planeData();this.plane=this.upload(q.p,q.n);const lf=leafData();this.leaf=this.upload(lf.p,lf.n);const rt=rootData();this.root=this.upload(rt.p,rt.n);const bush=bushData();this.bush=this.upload(bush.p,bush.n);
  // Green Valley is scaled as a world for hand-sized Bakugan: tall trees, boulders and dense ground cover.
  const r=rand(7319);this.grass=[];this.rocks=[];this.bushes=[];
  for(let i=0;i<230;i++){this.grass.push({x:(r()-.5)*88,z:(r()-.5)*88,scale:.9+r()*1.35,phase:r()*6.28});}this.grassMesh=this.upload(...Object.values(mergedGrassData(this.grass)));
@@ -87,7 +120,14 @@ export class GameRenderer{
  // Rounded boulders and smaller stones scattered through the clearing.
  for(const q of this.rocks){const dx=q.x-p.x,dz=q.z-p.z;if(dx*dx+dz*dz>52*52)continue;this.draw(this.sphere,model(q.x,q.sy*.78,q.z,q.sx,q.sy,q.sz),[.37,.39,.36],vp);}
  // Bakugan remain small relative to the surrounding grass and rocks.
- const ballRadius=.48,roll=world.player.roll??0,axis=world.player.rollAxis??[1,0];this.draw(this.sphere,rollingModel(p.x,ballRadius,p.z,ballRadius,axis[0],axis[1],roll),world.attributeColor,vp,{roughness:.34,metallic:.28});
+ const ballRadius=.48,roll=world.player.roll??0,axis=world.player.rollAxis??[1,0],ball=rollingModel(p.x,ballRadius,p.z,ballRadius,axis[0],axis[1],roll);
+ // Dark inner chassis, lacquered red shell plates, gold circumferential trim.
+ this.draw(this.sphere,ball,[.075,.035,.025],vp,{roughness:.38,metallic:.42});
+ const panelColors=world.attribute==="PYRUS"?[[.78,.045,.025],[.91,.075,.035],[.70,.035,.025],[.98,.12,.045]]:[[...world.attributeColor],[...world.attributeColor.map(v=>Math.min(1,v*1.12))],[...world.attributeColor.map(v=>v*.82)],[...world.attributeColor]];
+ this.ballPanels.forEach((mesh,i)=>this.draw(mesh,ball,panelColors[i%panelColors.length],vp,{roughness:.26,metallic:.34}));
+ this.draw(this.ballCapTop,ball,world.attribute==="PYRUS"?[.94,.10,.035]:world.attributeColor,vp,{roughness:.24,metallic:.32});
+ this.draw(this.ballCapBottom,ball,[.24,.045,.025],vp,{roughness:.34,metallic:.38});
+ this.draw(this.ballRidge,ball,[.96,.52,.10],vp,{roughness:.22,metallic:.58});
  for(const e of world.enemies){if(!e.alive)continue;this.draw(this.sphere,model(e.x,.38,e.z,.40,.40,.40),e.color,vp);}
  gl.bindVertexArray(null);}
 }
