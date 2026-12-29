@@ -109,6 +109,8 @@ function rootData(){
  }}
  return {p,n};
 }
+function clampWorld(v,a,b){return Math.max(a,Math.min(b,v));}
+function worldTreeSeeds(){const trees=[];for(let i=0;i<14;i++){const a=i*2.399,r=10+(i%5)*6;trees.push({x:Math.cos(a)*r,z:Math.sin(a)*r});}return trees;}
 function rand(seed){let x=seed|0;return ()=>{x=(x*1664525+1013904223)|0;return (x>>>0)/4294967296;};}
 export class GameRenderer{
  constructor(canvas){this.canvas=canvas;const gl=this.gl=canvas.getContext("webgl2",{alpha:false,antialias:true});if(!gl){this.fallback=true;this.ctx=canvas.getContext("2d");if(!this.ctx)throw Error("Neither WebGL 2 nor Canvas 2D is available.");this.resize();return;}this.program=makeProgram(gl);gl.useProgram(this.program);this.loc={mvp:gl.getUniformLocation(this.program,"uMvp"),model:gl.getUniformLocation(this.program,"uModel"),color:gl.getUniformLocation(this.program,"uColor"),light:gl.getUniformLocation(this.program,"uLight"),camera:gl.getUniformLocation(this.program,"uCamera"),fog:gl.getUniformLocation(this.program,"uFogColor"),roughness:gl.getUniformLocation(this.program,"uRoughness"),metallic:gl.getUniformLocation(this.program,"uMetallic"),alpha:gl.getUniformLocation(this.program,"uAlpha")};this.sphere=this.upload(...sphereData());this.infinityParts=null;this.infinityBounds=null;this.infinityLoadState="loading";
@@ -132,7 +134,26 @@ export class GameRenderer{
  for(let i=0;i<230;i++){this.grass.push({x:(r()-.5)*88,z:(r()-.5)*88,scale:.9+r()*1.35,phase:r()*6.28});}this.grassMesh=this.upload(...Object.values(mergedGrassData(this.grass)));
  for(let i=0;i<86;i++){this.bushes.push({x:(r()-.5)*86,z:(r()-.5)*86,s:.75+r()*1.15,rot:r()*6.28,tone:r()});}
  for(let i=0;i<52;i++){this.rocks.push({x:(r()-.5)*84,z:(r()-.5)*84,sx:.55+r()*1.25,sy:.35+r()*.8,sz:.55+r()*1.2,rot:r()*6.28});}
+ // Collision circles use the same positions and dimensions as the rendered obstacles.
+ this.collisionObstacles=[];
+ for(const t of worldTreeSeeds())this.collisionObstacles.push({x:t.x,z:t.z,r:1.65+(Math.abs(t.x+t.z)%0.75)+.48});
+ for(const q of this.rocks)this.collisionObstacles.push({x:q.x,z:q.z,r:Math.max(q.sx,q.sz)+.48});
+ for(const b of this.bushes)this.collisionObstacles.push({x:b.x,z:b.z,r:b.s*.88+.48});
  gl.enable(gl.DEPTH_TEST);gl.clearColor(.40,.66,.78,1);this.resize();}
+ movePlayer(world,dx,dz){
+  const p=world.player,obstacles=this.collisionObstacles??[];
+  const resolve=(x,z)=>{
+   let rx=x,rz=z;
+   for(let pass=0;pass<3;pass++)for(const o of obstacles){
+    const ox=rx-o.x,oz=rz-o.z,min=o.r,d2=ox*ox+oz*oz;
+    if(d2<min*min){const d=Math.sqrt(d2)||.0001,scale=min/d;rx=o.x+ox*scale;rz=o.z+oz*scale;}
+   }
+   return [clampWorld(rx,-42,42),clampWorld(rz,-42,42)];
+  };
+  const xOnly=resolve(p.x+dx,p.z);
+  const zOnly=resolve(xOnly[0],p.z+dz);
+  p.x=zOnly[0];p.z=zOnly[1];
+ }
  upload(p,n){const gl=this.gl,vao=gl.createVertexArray();gl.bindVertexArray(vao);for(const [data,name] of [[p,"aPosition"],[n,"aNormal"]]){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);const a=gl.getAttribLocation(this.program,name);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,0,0);}gl.bindVertexArray(null);return {vao,count:p.length/3};}
  resize(){const d=Math.min(window.devicePixelRatio||1,1.5),w=Math.max(1,Math.floor(this.canvas.clientWidth*d)),h=Math.max(1,Math.floor(this.canvas.clientHeight*d));this.canvas.width=w;this.canvas.height=h;if(this.fallback){this.ctx.setTransform(d,0,0,d,0,0);return;}const gl=this.gl;gl.viewport(0,0,w,h);this.proj=perspective(Math.PI/3,w/h,.1,180);}
  draw(mesh,mdl,color,vp,material={}){const gl=this.gl;gl.uniformMatrix4fv(this.loc.mvp,false,matMul(vp,mdl));gl.uniformMatrix4fv(this.loc.model,false,mdl);gl.uniform3f(this.loc.color,...color);gl.uniform1f(this.loc.roughness,material.roughness??.82);gl.uniform1f(this.loc.metallic,material.metallic??0);gl.uniform1f(this.loc.alpha,material.alpha??1);gl.bindVertexArray(mesh.vao);gl.drawArrays(gl.TRIANGLES,0,mesh.count);}
@@ -175,8 +196,9 @@ export class GameRenderer{
   }
  }else{
   const ballRadius=.48,roll=world.player.roll??0,axis=world.player.rollAxis??[1,0],ball=rollingModel(p.x,ballRadius,p.z,ballRadius,axis[0],axis[1],roll);
-  this.draw(this.sphere,ball,[.075,.035,.025],vp,{roughness:.38,metallic:.42});
-  const panelColors=world.attribute==="PYRUS"?[[.78,.045,.025],[.91,.075,.035],[.70,.035,.025],[.98,.12,.045]]:[[...world.attributeColor],[...world.attributeColor.map(v=>Math.min(1,v*1.12))],[...world.attributeColor.map(v=>v*.82)],[...world.attributeColor]];
+  const coreColor=(world.attributeColor??[.88,.18,.08]).map(v=>Math.max(.10,v*.42));
+  this.draw(this.sphere,ball,coreColor,vp,{roughness:.38,metallic:.42});
+  const panelColors=world.attribute==="PYRUS"?[[.92,.12,.035],[1,.24,.055],[.78,.055,.025],[1,.34,.08]]:[[...world.attributeColor],[...world.attributeColor.map(v=>Math.min(1,v*1.12))],[...world.attributeColor.map(v=>v*.82)],[...world.attributeColor]];
   this.ballPanels.forEach((mesh,i)=>this.draw(mesh,ball,i===0?[1,.48,.08]:panelColors[i%panelColors.length],vp,{roughness:.26,metallic:.34}));
   // A single raised gold index on the shell makes the rolling rotation visibly readable.
   const markerAngle=world.player.roll??0,marker=rotY(p.x,.49,p.z,.075,.018,.34,markerAngle);
