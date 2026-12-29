@@ -176,7 +176,7 @@ export class GameRenderer{
   const ballRadius=.48,roll=world.player.roll??0,axis=world.player.rollAxis??[1,0],ball=rollingModel(p.x,ballRadius,p.z,ballRadius,axis[0],axis[1],roll);
   this.draw(this.sphere,ball,[.075,.035,.025],vp,{roughness:.38,metallic:.42});
   const panelColors=world.attribute==="PYRUS"?[[.78,.045,.025],[.91,.075,.035],[.70,.035,.025],[.98,.12,.045]]:[[...world.attributeColor],[...world.attributeColor.map(v=>Math.min(1,v*1.12))],[...world.attributeColor.map(v=>v*.82)],[...world.attributeColor]];
-  this.ballPanels.forEach((mesh,i)=>this.draw(mesh,ball,panelColors[i%panelColors.length],vp,{roughness:.26,metallic:.34}));
+  this.ballPanels.forEach((mesh,i)=>this.draw(mesh,ball,i===0?[1,.48,.08]:panelColors[i%panelColors.length],vp,{roughness:.26,metallic:.34}));
   // A single raised gold index on the shell makes the rolling rotation visibly readable.
   const markerAngle=world.player.roll??0,marker=rotY(p.x,.49,p.z,.075,.018,.34,markerAngle);
   this.draw(this.ballRidge,marker,[1,.72,.18],vp,{roughness:.2,metallic:.65});
