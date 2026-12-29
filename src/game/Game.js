@@ -27,7 +27,6 @@ function spawnWave(){
  }
  setToast("WAVE "+currentWave+" · "+count+" ENEMIES APPROACHING");
 }
-spawnWave();
 let activeEnemy=null,combat=false,autoAbilities=true,autoExplore=false,last=performance.now(),move={x:0,y:0},drag=null,routeIndex=0,manualOverride=0;
 let level=1,xp=0,selectedCard=0,playerDown=false,respawnTimer=0,playerAttackTimer=0,enemyAttackTimer=0,combatElapsed=0,formOpen=0;
 const cards=[{name:"POWER",damage:22,cooldown:7},{name:"BURST",damage:30,cooldown:11},{name:"GUARD",damage:0,cooldown:14},{name:"SURGE",damage:42,cooldown:18}];
@@ -35,6 +34,7 @@ const cardCooldowns=[0,0,0,0];
 // A broad scenic loop through Green Valley. The renderer clears a corridor around it.
 const exploreRoute=[[-34,-18],[-30,-27],[-21,-33],[-9,-35],[5,-34],[18,-30],[29,-23],[35,-12],[36,1],[32,14],[25,25],[14,32],[1,35],[-13,34],[-26,29],[-34,20],[-37,8],[-35,-5],[-28,-15],[-17,-20],[-5,-21],[8,-18],[19,-12],[25,-2],[24,9],[17,17],[6,21],[-6,20],[-17,15],[-23,6],[-23,-5],[-17,-14],[-7,-17],[5,-15],[14,-9],[17,0],[13,9],[4,13],[-7,12],[-14,6],[-14,-3],[-8,-10],[1,-10],[8,-5],[9,3],[3,7],[-4,5],[-6,-2],[0,-6]];
 world.travelPath=exploreRoute;
+spawnWave();
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function setToast(s){toast.textContent=s;toast.classList.add("show");clearTimeout(setToast.timer);setToast.timer=setTimeout(()=>toast.classList.remove("show"),1500);}
 function hasClearLineOfSight(ax,az,bx,bz){
