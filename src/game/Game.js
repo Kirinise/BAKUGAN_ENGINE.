@@ -3,12 +3,12 @@ const $=s=>document.querySelector(s);
 const canvas=$("#game"),status=$("#status"),hp=$("#player-hp"),enemyHp=$("#enemy-hp"),enemyName=$("#enemy-name"),combatTag=$("#combat-tag"),autoToggle=$("#auto-abilities"),exploreToggle=$("#auto-explore"),skill=$("#skill"),toast=$("#toast"),joystick=$("#joystick"),stick=$("#stick");
 const levelLabel=$("#level-label"),xpLabel=$("#xp-label"),xpFill=$("#xp-fill"),evolutionOpen=$("#evolution-open"),evolutionPanel=$("#evolution-panel"),evolutionClose=$("#evolution-close"),evolutionCurrent=$("#evolution-current");
 const renderer=new GameRenderer(canvas);
-const world={player:{x:0,z:0,hp:100},cameraYaw:0,attributeColor:[.88,.18,.08],attribute:"PYRUS",trees:[],enemies:[]};
+const world={player:{x:0,z:0,hp:100},cameraYaw:0,cameraZoom:1,attributeColor:[.88,.18,.08],attribute:"PYRUS",trees:[],enemies:[]};
 for(let i=0;i<14;i++){const a=i*2.399,r=10+(i%5)*6;world.trees.push({x:Math.cos(a)*r,z:Math.sin(a)*r});}
 const palette={PYRUS:[.88,.18,.08],AQUOS:[.08,.48,.88],VENTUS:[.22,.72,.35],DARKUS:[.38,.22,.62],HAOS:[.94,.78,.22],SUBTERRA:[.64,.42,.20]};
 for(let i=0;i<7;i++){const a=i*2.399,r=9+(i%4)*4;world.enemies.push({id:i,x:Math.cos(a)*r,z:Math.sin(a)*r,hp:60,maxHp:60,alive:true,color:[.48,.24,.68],mode:i%3===0?"hunter":"territorial",cooldown:0,attack:0});}
 let activeEnemy=null,combat=false,autoAbilities=true,autoExplore=false,last=performance.now(),move={x:0,y:0},drag=null,routeIndex=0,manualOverride=0;
-let level=1,xp=0,selectedCard=0;
+let level=1,xp=0,selectedCard=0,playerDown=false,respawnTimer=0;
 const cards=[{name:"POWER",damage:22,cooldown:7},{name:"BURST",damage:30,cooldown:11},{name:"GUARD",damage:0,cooldown:14},{name:"SURGE",damage:42,cooldown:18}];
 const cardCooldowns=[0,0,0,0];
 const exploreRoute=[[-22,-18],[0,-28],[24,-18],[30,4],[18,25],[-5,29],[-28,14],[-30,-5]];
@@ -23,7 +23,7 @@ function defeatEnemy(e){if(!e.alive)return;e.alive=false;awardXp(35);if(activeEn
 function activateCard(index,e){if(cardCooldowns[index]>0)return false;const card=cards[index];if(index===2){world.player.hp=Math.min(100,world.player.hp+18);setToast("GUARD card · HP restored");}else if(e&&e.alive){e.hp=Math.max(0,e.hp-card.damage);setToast(card.name+" card activated!");if(e.hp<=0)defeatEnemy(e);}else{return false;}cardCooldowns[index]=card.cooldown;return true;}
 function updateCardUI(){document.querySelectorAll(".card-slot").forEach((el,i)=>{const left=cardCooldowns[i];el.querySelector("small").textContent=left>0?left.toFixed(1)+"s":"READY";el.classList.toggle("selected",i===selectedCard);});}
 function endCombat(){combat=false;activeEnemy=null;combatTag.textContent="EXPLORATION";combatTag.classList.remove("active");enemyHp.style.width="0%";setToast("Encounter cleared · +EXP");}
-function update(dt){const p=world.player;const forward=[Math.sin(world.cameraYaw),Math.cos(world.cameraYaw)],right=[Math.cos(world.cameraYaw),-Math.sin(world.cameraYaw)];let vx=right[0]*move.x+forward[0]*move.y,vz=right[1]*move.x+forward[1]*move.y;const manualLength=Math.hypot(vx,vz);if(manualLength>.12)manualOverride=.7;else manualOverride=Math.max(0,manualOverride-dt);if(autoExplore&&manualOverride<=0&&manualLength<.12){
+function update(dt){const p=world.player;if(playerDown){respawnTimer-=dt;if(respawnTimer<=0){playerDown=false;p.hp=100;setToast("BAKUGAN RECOVERED · RESUME EXPLORATION");}else{hp.style.width="0%";status.textContent="RECOVERING · "+respawnTimer.toFixed(1)+"s";skill.disabled=true;return;}}const forward=[Math.sin(world.cameraYaw),Math.cos(world.cameraYaw)],right=[Math.cos(world.cameraYaw),-Math.sin(world.cameraYaw)];let vx=right[0]*move.x+forward[0]*move.y,vz=right[1]*move.x+forward[1]*move.y;const manualLength=Math.hypot(vx,vz);if(manualLength>.12)manualOverride=.7;else manualOverride=Math.max(0,manualOverride-dt);if(autoExplore&&manualOverride<=0&&manualLength<.12){
  // AUTO EXPLORE actively searches for the nearest living enemy; patrol the route only when none remain.
  const hunt=world.enemies.filter(e=>e.alive).map(e=>({enemy:e,distance:Math.hypot(e.x-p.x,e.z-p.z)})).sort((a,b)=>a.distance-b.distance)[0];
  let target,arrivalRadius;
@@ -32,18 +32,24 @@ function update(dt){const p=world.player;const forward=[Math.sin(world.cameraYaw
  let dx=target[0]-p.x,dz=target[1]-p.z,d=Math.hypot(dx,dz);
  if(!hunt&&d<arrivalRadius){routeIndex=(routeIndex+1)%exploreRoute.length;target=exploreRoute[routeIndex];dx=target[0]-p.x;dz=target[1]-p.z;d=Math.hypot(dx,dz);}
  if(d>arrivalRadius){vx=dx/d;vz=dz/d;world.cameraYaw=Math.atan2(vx,vz);}
-}const len=Math.hypot(vx,vz);if(len>1){vx/=len;vz/=len;}p.x=clamp(p.x+vx*5.2*dt,-42,42);p.z=clamp(p.z+vz*5.2*dt,-42,42);
+}const len=Math.hypot(vx,vz);if(len>1){vx/=len;vz/=len;}const previousX=p.x,previousZ=p.z;p.x=clamp(p.x+vx*5.2*dt,-42,42);p.z=clamp(p.z+vz*5.2*dt,-42,42);
+ // A Bakugan ball rolls by the distance travelled: one full circumference equals one full revolution.
+ const travelX=p.x-previousX,travelZ=p.z-previousZ,travel=Math.hypot(travelX,travelZ);
+ if(travel>1e-5){p.rollAxis=[travelZ/travel,-travelX/travel];p.roll=(p.roll??0)+travel/.48;}
+ p.roll??=0;p.rollAxis??=[1,0];
  let {enemy,distance}=nearest();
  for(const e of world.enemies){if(!e.alive)continue;const dx=p.x-e.x,dz=p.z-e.z,d=Math.hypot(dx,dz);if(e.mode==="hunter"&&d<13&&d>1.3){e.x+=dx/d*1.6*dt;e.z+=dz/d*1.6*dt;}else if(e.mode==="territorial"&&d<4.2&&d>1.3){e.x+=dx/d*.65*dt;e.z+=dz/d*.65*dt;}}
  ({enemy,distance}=nearest());
  if(!combat&&enemy&&((enemy.mode==="hunter"&&distance<2.8)||(enemy.mode==="territorial"&&distance<2.15)))startCombat(enemy);
- if(combat&&activeEnemy){const e=activeEnemy;if(!e.alive||Math.hypot(e.x-p.x,e.z-p.z)>18){endCombat();return;}const d=Math.hypot(e.x-p.x,e.z-p.z);if(d>1.35){e.x+=(p.x-e.x)/d*1.9*dt;e.z+=(p.z-e.z)/d*1.9*dt;}else{e.attack-=dt;if(e.attack<=0){p.hp=Math.max(0,p.hp-5);e.attack=1.6;}}e.cooldown-=dt;if(d<2.5&&e.cooldown<=0){e.hp=Math.max(0,e.hp-9);e.cooldown=.85;}if(autoAbilities&&d<3.2){const ready=cardCooldowns.findIndex((v,i)=>v<=0&&i!==2);if(ready>=0)activateCard(ready,e);}if(e.hp<=0){defeatEnemy(e);}}
+ if(combat&&activeEnemy){const e=activeEnemy;if(!e.alive||Math.hypot(e.x-p.x,e.z-p.z)>18){endCombat();return;}const d=Math.hypot(e.x-p.x,e.z-p.z);if(d>1.35){e.x+=(p.x-e.x)/d*1.9*dt;e.z+=(p.z-e.z)/d*1.9*dt;}else{e.attack-=dt;if(e.attack<=0){p.hp=Math.max(0,p.hp-5);e.attack=1.6;}}e.cooldown-=dt;if(d<2.5&&e.cooldown<=0){e.hp=Math.max(0,e.hp-9);e.cooldown=.85;}if(autoAbilities&&d<3.2){if(p.hp<=55&&cardCooldowns[2]<=0)activateCard(2,e);else{const ready=cardCooldowns.findIndex((v,i)=>v<=0&&i!==2);if(ready>=0)activateCard(ready,e);}}if(e.hp<=0){defeatEnemy(e);}}
+ if(p.hp<=0&&!playerDown){p.hp=0;playerDown=true;respawnTimer=3;endCombat();setToast("BAKUGAN DOWN · RECOVERING");}
  for(let i=0;i<cardCooldowns.length;i++)cardCooldowns[i]=Math.max(0,cardCooldowns[i]-dt);
  hp.style.width=p.hp+"%";if(combat&&activeEnemy)enemyHp.style.width=(activeEnemy.hp/activeEnemy.maxHp*100)+"%";status.textContent=combat?"COMBAT · FREE MOVEMENT":autoExplore?(world.enemies.some(e=>e.alive)?"SEARCHING FOR ENEMIES":"PATROLLING GREEN VALLEY"):"EXPLORING GREEN VALLEY";skill.textContent=cardCooldowns[selectedCard]>0?cards[selectedCard].name+" · "+cardCooldowns[selectedCard].toFixed(1)+"s":cards[selectedCard].name+" READY";skill.disabled=cardCooldowns[selectedCard]>0;updateCardUI();
 }
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);renderer.render(world);requestAnimationFrame(frame);}requestAnimationFrame(frame);
 function setMove(e){const r=joystick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,l=Math.hypot(dx,dy),m=Math.min(1,l/38);move={x:l?dx/l*m:0,y:l?-dy/l*m:0};stick.style.transform=`translate(${move.x*28}px,${-move.y*28}px)`;}
 joystick.addEventListener("pointerdown",e=>{joystick.setPointerCapture(e.pointerId);setMove(e);});joystick.addEventListener("pointermove",e=>{if(joystick.hasPointerCapture(e.pointerId))setMove(e);});const stopMove=()=>{move={x:0,y:0};stick.style.transform="translate(0,0)";};joystick.addEventListener("pointerup",stopMove);joystick.addEventListener("pointercancel",stopMove);
+canvas.addEventListener("wheel",e=>{e.preventDefault();world.cameraZoom=clamp(world.cameraZoom+Math.sign(e.deltaY)*.08,.65,1.8);},{passive:false});
 canvas.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);});canvas.addEventListener("pointermove",e=>{if(!drag)return;world.cameraYaw+=(e.clientX-drag.x)*.006;drag={x:e.clientX,y:e.clientY};});canvas.addEventListener("pointerup",()=>drag=null);canvas.addEventListener("pointercancel",()=>drag=null);
 autoToggle.addEventListener("change",()=>{autoAbilities=autoToggle.checked;setToast(autoAbilities?"Automatic ability cards ON":"Automatic ability cards OFF");});
 exploreToggle.addEventListener("change",()=>{autoExplore=exploreToggle.checked;manualOverride=0;setToast(autoExplore?"Automatic exploration ON":"Automatic exploration OFF");});
@@ -54,6 +60,6 @@ evolutionClose.addEventListener("click",()=>{evolutionPanel.hidden=true;});
 evolutionPanel.addEventListener("click",e=>{if(e.target===evolutionPanel)evolutionPanel.hidden=true;});
 updateProgress();updateCardUI();
 $("#attribute").addEventListener("change",e=>{world.attribute=e.target.value;world.attributeColor=palette[e.target.value];setToast(e.target.value+" attribute selected");});
-$("#zoom").addEventListener("input",e=>{document.documentElement.style.setProperty("--zoom",e.target.value);});
+const zoomControl=$("#zoom");if(zoomControl)zoomControl.addEventListener("input",e=>{document.documentElement.style.setProperty("--zoom",e.target.value);});
 new ResizeObserver(()=>renderer.resize()).observe(canvas);
 window.addEventListener("error",e=>{status.textContent="ERROR: "+e.message;});
