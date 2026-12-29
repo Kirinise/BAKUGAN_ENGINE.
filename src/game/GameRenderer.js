@@ -1,3 +1,5 @@
+import { loadInfinityDragonoidAssembly } from "./InfinityDragonoidAssembly.js";
+
 const VS=`#version 300 es
 in vec3 aPosition; in vec3 aNormal; uniform mat4 uMvp; uniform mat4 uModel; out vec3 vNormal; out vec3 vWorld;
 void main(){vec4 w=uModel*vec4(aPosition,1.0);vWorld=w.xyz;vNormal=mat3(uModel)*aNormal;gl_Position=uMvp*vec4(aPosition,1.0);}`;
@@ -88,7 +90,7 @@ function rootData(){
 }
 function rand(seed){let x=seed|0;return ()=>{x=(x*1664525+1013904223)|0;return (x>>>0)/4294967296;};}
 export class GameRenderer{
- constructor(canvas){this.canvas=canvas;const gl=this.gl=canvas.getContext("webgl2",{alpha:false,antialias:true});if(!gl)throw Error("WebGL 2 is unavailable on this browser.");this.program=makeProgram(gl);gl.useProgram(this.program);this.loc={mvp:gl.getUniformLocation(this.program,"uMvp"),model:gl.getUniformLocation(this.program,"uModel"),color:gl.getUniformLocation(this.program,"uColor"),light:gl.getUniformLocation(this.program,"uLight"),roughness:gl.getUniformLocation(this.program,"uRoughness"),metallic:gl.getUniformLocation(this.program,"uMetallic"),alpha:gl.getUniformLocation(this.program,"uAlpha")};this.sphere=this.upload(...sphereData());
+ constructor(canvas){this.canvas=canvas;const gl=this.gl=canvas.getContext("webgl2",{alpha:false,antialias:true});if(!gl)throw Error("WebGL 2 is unavailable on this browser.");this.program=makeProgram(gl);gl.useProgram(this.program);this.loc={mvp:gl.getUniformLocation(this.program,"uMvp"),model:gl.getUniformLocation(this.program,"uModel"),color:gl.getUniformLocation(this.program,"uColor"),light:gl.getUniformLocation(this.program,"uLight"),roughness:gl.getUniformLocation(this.program,"uRoughness"),metallic:gl.getUniformLocation(this.program,"uMetallic"),alpha:gl.getUniformLocation(this.program,"uAlpha")};this.sphere=this.upload(...sphereData());this.infinityParts=null;loadInfinityDragonoidAssembly().then(parts=>{this.infinityParts={};for(const [name,mesh] of Object.entries(parts))this.infinityParts[name]=this.upload(mesh.positions,mesh.normals);}).catch(error=>{this.infinityModelError=error;});
  // Eight curved shell panels leave dark mechanical seams visible while rolling.
  this.ballPanels=[];
  for(let i=0;i<8;i++){const a=i*Math.PI/4+.035,b=(i+1)*Math.PI/4-.035;this.ballPanels.push(this.upload(...Object.values(shellPatchData(a,b,-1.18,1.18))));}
@@ -120,14 +122,30 @@ export class GameRenderer{
  // Rounded boulders and smaller stones scattered through the clearing.
  for(const q of this.rocks){const dx=q.x-p.x,dz=q.z-p.z;if(dx*dx+dz*dz>52*52)continue;this.draw(this.sphere,model(q.x,q.sy*.78,q.z,q.sx,q.sy,q.sz),[.37,.39,.36],vp);}
  // Bakugan remain small relative to the surrounding grass and rocks.
- const ballRadius=.48,roll=world.player.roll??0,axis=world.player.rollAxis??[1,0],ball=rollingModel(p.x,ballRadius,p.z,ballRadius,axis[0],axis[1],roll);
- // Dark inner chassis, lacquered red shell plates, gold circumferential trim.
- this.draw(this.sphere,ball,[.075,.035,.025],vp,{roughness:.38,metallic:.42});
- const panelColors=world.attribute==="PYRUS"?[[.78,.045,.025],[.91,.075,.035],[.70,.035,.025],[.98,.12,.045]]:[[...world.attributeColor],[...world.attributeColor.map(v=>Math.min(1,v*1.12))],[...world.attributeColor.map(v=>v*.82)],[...world.attributeColor]];
- this.ballPanels.forEach((mesh,i)=>this.draw(mesh,ball,panelColors[i%panelColors.length],vp,{roughness:.26,metallic:.34}));
- this.draw(this.ballCapTop,ball,world.attribute==="PYRUS"?[.94,.10,.035]:world.attributeColor,vp,{roughness:.24,metallic:.32});
- this.draw(this.ballCapBottom,ball,[.24,.045,.025],vp,{roughness:.34,metallic:.38});
- this.draw(this.ballRidge,ball,[.96,.52,.10],vp,{roughness:.22,metallic:.58});
+ if(this.infinityParts){
+  // Static Open Form render: original STL coordinates are untouched; scale is applied only at draw time.
+  const partModel=model(p.x,.49,p.z,.03,.03,.03);
+  const primary=world.attributeColor??[.88,.18,.08];
+  const secondary=world.secondaryAttributeColor??primary;
+  const colors={
+   inside_hinge:[.16,.16,.18],neck:secondary,left_foot:primary,right_foot:primary,
+   left_wing:secondary,right_wing:secondary,right_head:secondary,left_head:secondary,
+   right_body:primary,left_body:primary,horn:secondary
+  };
+  for(const [name,mesh] of Object.entries(this.infinityParts)){
+   const color=name==="inside_hinge"?colors[name]:(colors[name]??primary);
+   this.draw(mesh,partModel,color,vp,{roughness:.3,metallic:.38});
+  }
+ }else{
+  // Procedural closed-ball fallback remains visible until every STL part loads successfully.
+  const ballRadius=.48,roll=world.player.roll??0,axis=world.player.rollAxis??[1,0],ball=rollingModel(p.x,ballRadius,p.z,ballRadius,axis[0],axis[1],roll);
+  this.draw(this.sphere,ball,[.075,.035,.025],vp,{roughness:.38,metallic:.42});
+  const panelColors=world.attribute==="PYRUS"?[[.78,.045,.025],[.91,.075,.035],[.70,.035,.025],[.98,.12,.045]]:[[...world.attributeColor],[...world.attributeColor.map(v=>Math.min(1,v*1.12))],[...world.attributeColor.map(v=>v*.82)],[...world.attributeColor]];
+  this.ballPanels.forEach((mesh,i)=>this.draw(mesh,ball,panelColors[i%panelColors.length],vp,{roughness:.26,metallic:.34}));
+  this.draw(this.ballCapTop,ball,world.attribute==="PYRUS"?[.94,.10,.035]:world.attributeColor,vp,{roughness:.24,metallic:.32});
+  this.draw(this.ballCapBottom,ball,[.24,.045,.025],vp,{roughness:.34,metallic:.38});
+  this.draw(this.ballRidge,ball,[.96,.52,.10],vp,{roughness:.22,metallic:.58});
+ }
  for(const e of world.enemies){if(!e.alive)continue;this.draw(this.sphere,model(e.x,.38,e.z,.40,.40,.40),e.color,vp);}
  gl.bindVertexArray(null);}
 }
