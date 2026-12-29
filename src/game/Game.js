@@ -14,7 +14,7 @@ const palette={
 const world={player:{x:0,z:0,hp:100},cameraYaw:0,cameraZoom:1,autoHeading:[0,1],attributeColor:palette.PYRUS.primary,secondaryAttributeColor:palette.PYRUS.secondary,attribute:"PYRUS",trees:[],enemies:[]};
 for(let i=0;i<14;i++){const a=i*2.399,r=10+(i%5)*6;world.trees.push({x:Math.cos(a)*r,z:Math.sin(a)*r});}
 const enemyAttributes=["VENTUS","AQUOS","DARKUS","HAOS","SUBTERRA","PYRUS"];
-for(let i=0;i<7;i++){const a=i*2.399,r=9+(i%4)*4,attribute=enemyAttributes[i%enemyAttributes.length],colors=palette[attribute];world.enemies.push({id:i,x:Math.cos(a)*r,z:Math.sin(a)*r,hp:60,maxHp:60,alive:true,attribute,palette:colors,color:colors.primary,mode:i%3===0?"hunter":"territorial",cooldown:0,attack:0});}
+for(let i=0;i<7;i++){const a=i*2.399,r=9+(i%4)*4,attribute=enemyAttributes[i%enemyAttributes.length],colors=palette[attribute];world.enemies.push({id:i,x:Math.cos(a)*r,z:Math.sin(a)*r,hp:60,maxHp:60,alive:true,species:i===0?"Tigrerra":i===1?"Blade Tigrerra":"Infinity Dragonoid",attribute,palette:colors,color:colors.primary,mode:i%3===0?"hunter":"territorial",cooldown:0,attack:0});}
 let activeEnemy=null,combat=false,autoAbilities=true,autoExplore=false,last=performance.now(),move={x:0,y:0},drag=null,routeIndex=0,manualOverride=0;
 let level=1,xp=0,selectedCard=0,playerDown=false,respawnTimer=0,playerAttackTimer=0,enemyAttackTimer=0,combatElapsed=0,formOpen=0;
 const cards=[{name:"POWER",damage:22,cooldown:7},{name:"BURST",damage:30,cooldown:11},{name:"GUARD",damage:0,cooldown:14},{name:"SURGE",damage:42,cooldown:18}];
