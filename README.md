@@ -2,14 +2,14 @@
 
 A custom browser-based Bakugan RPG prototype built with raw WebGL 2 and JavaScript ES modules.
 
-## Current prototype: Green Valley gameplay
+## Current prototype: Green Valley gameplay + mechanical ball pass
 
 This build temporarily prioritizes the gameplay loop over character modeling.
 
 - Third-person exploration with a follow camera.
 - Touch joystick movement and drag-to-rotate camera.
 - Optional automatic exploration that follows a looping route through Green Valley; manual joystick input temporarily takes priority.
-- Six selectable Bakugan attributes, represented by colored placeholder balls.
+- Six selectable Bakugan attributes. The player ball now uses a segmented, lacquered mechanical shell with dark panel seams and metallic trim; the shell rolls with movement.
 - Passive/territorial and aggressive/hunter enemy behaviours.
 - Enemy encounters happen in the same world; there is no separate battle arena.
 - Full player movement continues during automatic combat.
@@ -31,7 +31,7 @@ This build temporarily prioritizes the gameplay loop over character modeling.
 - Custom WebGL 2 renderer; no Three.js, Unity, Unreal, Godot or GDevelop.
 - HTML/CSS interface and JavaScript ES modules.
 - Target devices: iPad, phones and desktop browsers.
-- Placeholder spheres are intentional; final Bakugan models are deferred.
+- The player ball is currently a procedural visual prototype, not the supplied Infinity Dragonoid V2 STL assembly. Enemy Bakugan are still placeholder spheres.
 
 ## Next milestones
 
