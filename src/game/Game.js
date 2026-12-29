@@ -55,7 +55,28 @@ function nextEvolution(){return EVOLUTION_STAGES.find(s=>s.level>level)??null;}
 function xpNeeded(){return 100+level*25;}
 function updateProgress(){levelLabel.textContent="LV "+level;xpLabel.textContent=xp+" / "+xpNeeded()+" XP";xpFill.style.width=(xp/xpNeeded()*100)+"%";const stage=currentEvolution(),next=nextEvolution();evolutionCurrent.textContent="CURRENT FORM · "+stage.short+(next?" · NEXT "+next.name+" AT LV "+next.level:" · FINAL EVOLUTION");}
 const TEMP_XP_MULTIPLIER=1000; // Temporary evolution-testing boost; restore to 1 after testing.
-function awardXp(amount){xp+=amount*TEMP_XP_MULTIPLIER;while(level<660&&xp>=xpNeeded()){xp-=xpNeeded();level++;const stage=EVOLUTION_STAGES.find(s=>s.level===level);setToast(stage?"EVOLUTION UNLOCKED · "+stage.name:"LEVEL UP · LEVEL "+level);}if(level>=660){xp=0;}updateProgress();}
+function awardXp(amount){
+ xp+=amount*TEMP_XP_MULTIPLIER;
+ const unlocked=[];
+ while(level<660&&xp>=xpNeeded()){
+  xp-=xpNeeded();level++;
+  const stage=EVOLUTION_STAGES.find(s=>s.level===level);
+  if(stage&&stage.level>1)unlocked.push(stage);
+ }
+ if(level>=660)xp=0;
+ updateProgress();
+ if(unlocked.length){
+  const names=unlocked.map(s=>s.name).join(" → ");
+  evolutionCurrent.textContent="EVOLUTION CONFIRMED · "+currentEvolution().short;
+  evolutionPanel.hidden=false;
+  setToast("EVOLUTION CONFIRMED · "+names);
+  toast.classList.add("evolution-toast");
+  clearTimeout(setToast.timer);
+  setToast.timer=setTimeout(()=>{toast.classList.remove("show","evolution-toast");},6000);
+ }else{
+  setToast("LEVEL UP · LEVEL "+level);
+ }
+}
 function defeatEnemy(e){if(!e.alive)return;e.alive=false;awardXp(35);if(activeEnemy===e)endCombat();}
 function activateCard(index,e){if(cardCooldowns[index]>0)return false;const card=cards[index];world.playerAttackPulse=1;playerAttackTimer=.48;if(index===2){world.player.hp=Math.min(100,world.player.hp+18);setToast("GUARD card · HP restored");}else if(e&&e.alive){e.hp=Math.max(0,e.hp-card.damage);setToast(card.name+" card activated!");if(e.hp<=0)defeatEnemy(e);}else{return false;}cardCooldowns[index]=card.cooldown;return true;}
 function updateCardUI(){document.querySelectorAll(".card-slot").forEach((el,i)=>{const left=cardCooldowns[i];el.querySelector("small").textContent=left>0?left.toFixed(1)+"s":"READY";el.classList.toggle("selected",i===selectedCard);});}
