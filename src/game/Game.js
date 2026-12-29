@@ -41,14 +41,7 @@ const EVOLUTION_STAGES=[
  {level:60,name:"Delta Dragonoid",short:"DELTA DRAGONOID"},
  {level:120,name:"Ultimate Dragonoid",short:"ULTIMATE DRAGONOID"},
  {level:180,name:"Infinity Dragonoid",short:"INFINITY DRAGONOID"},
- {level:240,name:"Perfect Dragonoid",short:"PERFECT DRAGONOID · SPECIAL CORE FORM"},
- {level:300,name:"Neo Dragonoid",short:"NEO DRAGONOID"},
- {level:360,name:"Cross Dragonoid",short:"CROSS DRAGONOID"},
- {level:420,name:"Helix Dragonoid",short:"HELIX DRAGONOID"},
- {level:480,name:"Lumino Dragonoid",short:"LUMINO DRAGONOID"},
- {level:540,name:"Blitz Dragonoid",short:"BLITZ DRAGONOID"},
- {level:600,name:"Titanium Dragonoid",short:"TITANIUM DRAGONOID"},
- {level:660,name:"Fusion Dragonoid",short:"FUSION DRAGONOID"}
+ {level:240,name:"Perfect Dragonoid",short:"PERFECT DRAGONOID · FINAL SEASON 1 FORM"}
 ];
 function currentEvolution(){let stage=EVOLUTION_STAGES[0];for(const s of EVOLUTION_STAGES)if(level>=s.level)stage=s;return stage;}
 function nextEvolution(){return EVOLUTION_STAGES.find(s=>s.level>level)??null;}
@@ -58,12 +51,12 @@ const TEMP_XP_MULTIPLIER=1000; // Temporary evolution-testing boost; restore to 
 function awardXp(amount){
  xp+=amount*TEMP_XP_MULTIPLIER;
  const unlocked=[];
- while(level<660&&xp>=xpNeeded()){
+ while(level<240&&xp>=xpNeeded()){
   xp-=xpNeeded();level++;
   const stage=EVOLUTION_STAGES.find(s=>s.level===level);
   if(stage&&stage.level>1)unlocked.push(stage);
  }
- if(level>=660)xp=0;
+ if(level>=240)xp=0;
  updateProgress();
  if(unlocked.length){
   const names=unlocked.map(s=>s.name).join(" → ");
