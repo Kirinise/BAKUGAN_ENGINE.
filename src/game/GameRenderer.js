@@ -84,6 +84,23 @@ function bushData(){
  }
  return {p,n};
 }
+function pathStripData(points,width=3.8){
+ const p=[],n=[];
+ for(let i=0;i<points.length-1;i++){
+  const a=points[i],b=points[i+1],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz)||1,nx=-dz/len*width*.5,nz=dx/len*width*.5;
+  const A=[a[0]+nx,-.035,a[1]+nz],B=[a[0]-nx,-.035,a[1]-nz],C=[b[0]+nx,-.035,b[1]+nz],D=[b[0]-nx,-.035,b[1]-nz];
+  for(const q of [A,B,C,B,D,C]){p.push(...q);n.push(0,1,0);}
+ }
+ return {p,n};
+}
+function pointSegmentDistance(x,z,a,b){
+ const dx=b[0]-a[0],dz=b[1]-a[1],l=dx*dx+dz*dz||1,t=clampWorld(((x-a[0])*dx+(z-a[1])*dz)/l,0,1);
+ return Math.hypot(x-(a[0]+dx*t),z-(a[1]+dz*t));
+}
+function nearTravelPath(x,z,path,radius){
+ for(let i=0;i<path.length-1;i++)if(pointSegmentDistance(x,z,path[i],path[i+1])<radius)return true;
+ return false;
+}
 function planeData(){return {p:[-1,0,-1,1,0,-1,-1,0,1,-1,0,1,1,0,-1,1,0,1],n:[0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0]};}
 function leafData(){const p=[],n=[];const rows=[[-.02,0],[-.34,.28],[-.46,.58],[-.32,.82],[0,1],[.32,.82],[.46,.58],[.34,.28],[.02,0]];for(let i=0;i<rows.length-1;i++){const [x0,y0]=rows[i],[x1,y1]=rows[i+1];const z0=(1-Math.abs(x0))*.055,z1=(1-Math.abs(x1))*.055;p.push(x0,y0,0,x1,y1,0,0,(y0+y1)/2,.07,x0,y0,0,0,(y0+y1)/2,.07,x1,y1,0);for(let k=0;k<6;k++)n.push(0,0,1);}return {p,n};}
 function mergedGrassData(items){
@@ -159,6 +176,8 @@ export class GameRenderer{
  for(let i=0;i<230;i++){this.grass.push({x:(r()-.5)*88,z:(r()-.5)*88,scale:.9+r()*1.35,phase:r()*6.28});}this.grassMesh=this.upload(...Object.values(mergedGrassData(this.grass)));
  for(let i=0;i<86;i++){this.bushes.push({x:(r()-.5)*86,z:(r()-.5)*86,s:.75+r()*1.15,rot:r()*6.28,tone:r()});}
  for(let i=0;i<52;i++){this.rocks.push({x:(r()-.5)*84,z:(r()-.5)*84,sx:.55+r()*1.25,sy:.35+r()*.8,sz:.55+r()*1.2,rot:r()*6.28});}
+ // The travel corridor is kept clear of generated rocks and shrubs.
+ this.pathClearance=3.4;
  // Collision circles use the same positions and dimensions as the rendered obstacles.
  this.collisionObstacles=[];
  for(const t of worldTreeSeeds())this.collisionObstacles.push({x:t.x,z:t.z,r:5.25});
@@ -194,7 +213,8 @@ export class GameRenderer{
  upload(p,n){const gl=this.gl,vao=gl.createVertexArray();gl.bindVertexArray(vao);for(const [data,name] of [[p,"aPosition"],[n,"aNormal"]]){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);const a=gl.getAttribLocation(this.program,name);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,0,0);}gl.bindVertexArray(null);return {vao,count:p.length/3};}
  resize(){const d=Math.min(window.devicePixelRatio||1,1.5),w=Math.max(1,Math.floor(this.canvas.clientWidth*d)),h=Math.max(1,Math.floor(this.canvas.clientHeight*d));this.canvas.width=w;this.canvas.height=h;if(this.fallback){this.ctx.setTransform(d,0,0,d,0,0);return;}const gl=this.gl;gl.viewport(0,0,w,h);this.proj=perspective(Math.PI/3,w/h,.1,180);}
  draw(mesh,mdl,color,vp,material={}){const gl=this.gl;gl.uniformMatrix4fv(this.loc.mvp,false,matMul(vp,mdl));gl.uniformMatrix4fv(this.loc.model,false,mdl);gl.uniform3f(this.loc.color,...color);gl.uniform1f(this.loc.roughness,material.roughness??.82);gl.uniform1f(this.loc.metallic,material.metallic??0);gl.uniform1f(this.loc.alpha,material.alpha??1);gl.bindVertexArray(mesh.vao);gl.drawArrays(gl.TRIANGLES,0,mesh.count);}
- render(world){if(this.fallback){this.renderFallback(world);return;}const gl=this.gl;gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(this.program);gl.uniform3f(this.loc.light,-.35,.85,.4);const p=world.player,yaw=world.cameraYaw;const back=[Math.sin(yaw),Math.cos(yaw)],distance=8*(world.cameraZoom??1),eye=[p.x-back[0]*distance,5.2*(world.cameraZoom??1),p.z-back[1]*distance],center=[p.x,0.2,p.z+back[1]*1.8],vp=matMul(this.proj,lookAt(eye,center,[0,1,0]));gl.uniform3f(this.loc.camera,eye[0],eye[1],eye[2]);gl.uniform3f(this.loc.fog,.53,.72,.78);this.draw(this.plane,model(0,-.08,0,90,1,90),[.22,.39,.25],vp);
+ render(world){if(this.fallback){this.renderFallback(world);return;}if(world.travelPath&&!this.travelPathMesh){this.travelPathMesh=this.upload(...Object.values(pathStripData(world.travelPath,4.2)));const path=world.travelPath;this.rocks=this.rocks.filter(q=>!nearTravelPath(q.x,q.z,path,4.1));this.bushes=this.bushes.filter(b=>!nearTravelPath(b.x,b.z,path,3.8));this.collisionObstacles=this.collisionObstacles.filter(o=>!nearTravelPath(o.x,o.z,path,4.0));}const gl=this.gl;gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(this.program);gl.uniform3f(this.loc.light,-.35,.85,.4);const p=world.player,yaw=world.cameraYaw;const back=[Math.sin(yaw),Math.cos(yaw)],distance=8*(world.cameraZoom??1),eye=[p.x-back[0]*distance,5.2*(world.cameraZoom??1),p.z-back[1]*distance],center=[p.x,0.2,p.z+back[1]*1.8],vp=matMul(this.proj,lookAt(eye,center,[0,1,0]));gl.uniform3f(this.loc.camera,eye[0],eye[1],eye[2]);gl.uniform3f(this.loc.fog,.53,.72,.78);this.draw(this.plane,model(0,-.08,0,90,1,90),[.22,.39,.25],vp);
+ if(this.travelPathMesh)this.draw(this.travelPathMesh,model(0,0,0,1,1,1),[.48,.36,.22],vp,{roughness:.95});
  // Giant forest trees: broad trunks, spreading buttress roots and high-poly crowns.
  for(const t of world.trees){const h=21+(Math.abs(t.x*7+t.z*3)%8),tr=1.65+(Math.abs(t.x+t.z)%0.75),c=6.5+(Math.abs(t.x-t.z)%2.2);
    this.draw(this.sphere,model(t.x,h*.49,t.z,tr,h*.52,tr),[.25,.135,.075],vp);
