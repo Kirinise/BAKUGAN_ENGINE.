@@ -13,7 +13,8 @@ function showStartupError(error) {
     app.append(panel);
   }
   panel.innerHTML = "<strong>BAKUGAN ENGINE COULD NOT START</strong><p id='startup-error-message'></p><small>Send this error message so the startup failure can be fixed.</small>";
-  panel.querySelector("#startup-error-message").textContent = message;
+  const detail = error instanceof Error && error.stack ? error.stack : message;
+  panel.querySelector("#startup-error-message").textContent = detail;
   console.error("BAKUGAN ENGINE startup failure:", error);
 }
 
@@ -21,6 +22,8 @@ if (status) status.textContent = "STARTING ENGINE";
 import("./game/Game.js").catch(showStartupError);
 window.addEventListener("error", event => {
   if (status && status.textContent !== "ENGINE ERROR") status.textContent = "ENGINE ERROR";
+  const detail = event.error?.stack || `${event.message}\\nFile: ${event.filename}\\nLine: ${event.lineno}, column: ${event.colno}`;
+  showStartupError(detail);
   console.error("BAKUGAN ENGINE runtime error:", event.error || event.message);
 });
 window.addEventListener("unhandledrejection", event => {
