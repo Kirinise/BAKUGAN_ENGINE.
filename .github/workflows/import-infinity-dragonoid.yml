@@ -1,0 +1,40 @@
+name: Import Infinity Dragonoid V2 model
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: write
+
+jobs:
+  import-model:
+    if: github.event.issue.number == 3 && github.event.comment.user.login == 'Kirinise' && contains(github.event.comment.body, '/import-infinity-v2')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out integration branch
+        uses: actions/checkout@v4
+        with:
+          ref: swarm/phase-1-foundation
+          fetch-depth: 0
+
+      - name: Download and extract source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 'https://github.com/user-attachments/files/36950977/infinity-dragonoid-v2-bakugan-model_files.zip' -o /tmp/infinity-dragonoid-v2.zip
+          mkdir -p assets/models/infinity_dragonoid_v2
+          unzip -o /tmp/infinity-dragonoid-v2.zip -d /tmp/infinity-dragonoid-v2
+          find /tmp/infinity-dragonoid-v2 -type f \( -iname '*.stl' -o -iname '*.pdf' \) -exec cp {} assets/models/infinity_dragonoid_v2/ \;
+          test "$(find assets/models/infinity_dragonoid_v2 -maxdepth 1 -iname '*.stl' | wc -l)" -eq 11
+          ls -lh assets/models/infinity_dragonoid_v2
+
+      - name: Commit model assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add assets/models/infinity_dragonoid_v2
+          git commit -m 'Add Infinity Dragonoid V2 STL source model'
+          git push origin HEAD:swarm/phase-1-foundation
