@@ -140,6 +140,22 @@ function infinityPartColors(primary,secondary,attribute="PYRUS"){
   horn:gold
  };
 }
+function infinityActorMatrix(bounds,x,z,yaw,attack=0,scaleFactor=1){
+ const scale=bounds.scale*scaleFactor,center=bounds.center;
+ const lunge=attack*.34,lift=attack*.10,tilt=attack*-.16;
+ const cy=Math.cos(yaw),sy=Math.sin(yaw),ct=Math.cos(tilt),st=Math.sin(tilt);
+ // T(world) * RY(facing) * RX(attack recoil) * S * T(-source center)
+ const sx=scale,syScale=scale,sz=scale;
+ const r=[
+  cy*sx,st*sy*sx,ct*sy*sx,0,
+  0,ct*syScale,-st*syScale,0,
+  -sy*sz,st*cy*sz,ct*cy*sz,0,
+  x+Math.sin(yaw)*lunge-center[0]*scale,
+  .49+lift-center[1]*scale,
+  z+Math.cos(yaw)*lunge-center[2]*scale,1
+ ];
+ return new Float32Array(r);
+}
 function drawInfinityAssembly(renderer,parts,bounds,x,z,primary,secondary,attribute,vp,scaleFactor=1){
  const fit=bounds,scale=fit.scale*scaleFactor,center=fit.center;
  const partModel=new Float32Array([
@@ -239,16 +255,12 @@ export class GameRenderer{
  if(world.combat&&this.infinityParts&&this.infinityBounds){
   const primary=world.attributeColor??[.88,.18,.08];
   const secondary=world.secondaryAttributeColor??[1,.72,.12];
+  const elapsed=world.combatFormTime??0,openEase=1-Math.pow(1-clamp01(elapsed/.55),3);
+  const target=world.activeEnemy;
+  const yaw=target?Math.atan2(target.x-p.x,target.z-p.z):0;
+  const attack=world.playerAttackTimer>0?Math.sin(clamp01(1-world.playerAttackTimer/.48)*Math.PI):0;
+  const partModel=infinityActorMatrix(this.infinityBounds,p.x,p.z,yaw,attack,openEase);
   const colors=infinityPartColors(primary,secondary,world.attribute);
-  // STL vertices are kept exactly as supplied. No guessed hinge pivots are applied:
-  // the battle pose uses the source assembly's authored open-form coordinates.
-  const elapsed=world.combatFormTime??0,openEase=1-Math.pow(1-clamp01(elapsed/.48),3);
-  const fit=this.infinityBounds,baseScale=fit.scale*openEase;
-  const center=fit.center;
-  const partModel=new Float32Array([
-   baseScale,0,0,0, 0,baseScale,0,0, 0,0,baseScale,0,
-   p.x-center[0]*baseScale,.49-center[1]*baseScale,p.z-center[2]*baseScale,1
-  ]);
   for(const [name,mesh] of Object.entries(this.infinityParts)){
    this.draw(mesh,partModel,colors[name]??primary,vp,{roughness:.3,metallic:.38});
   }
@@ -268,11 +280,19 @@ export class GameRenderer{
  }
  for(const e of world.enemies){
   if(!e.alive)continue;
-  if(this.infinityParts&&this.infinityBounds){
+  if(world.combat&&world.activeEnemyId===e.id&&this.infinityParts&&this.infinityBounds){
    const palette=e.palette??{primary:e.color,secondary:[1,.78,.18]};
-   drawInfinityAssembly(this,this.infinityParts,this.infinityBounds,e.x,e.z,palette.primary,palette.secondary,e.attribute,vp,.68);
+   const yaw=Math.atan2(p.x-e.x,p.z-e.z);
+   const attack=world.enemyAttackTimer>0?Math.sin(clamp01(1-world.enemyAttackTimer/.52)*Math.PI):0;
+   const enemyModel=infinityActorMatrix(this.infinityBounds,e.x,e.z,yaw,attack,.72);
+   const colors=infinityPartColors(palette.primary,palette.secondary,e.attribute);
+   for(const [name,mesh] of Object.entries(this.infinityParts)){
+    this.draw(mesh,enemyModel,colors[name]??palette.primary,vp,{roughness:.3,metallic:.38});
+   }
   }else{
-   this.draw(this.sphere,model(e.x,.38,e.z,.40,.40,.40),e.color,vp);
+   const ball=model(e.x,.48,e.z,.48,.48,.48);
+   this.draw(this.sphere,ball,e.color,vp,{roughness:.32,metallic:.28});
+   this.ballPanels.forEach((mesh,i)=>this.draw(mesh,ball,i%2?e.palette?.secondary??[1,.78,.18]:e.color,vp,{roughness:.26,metallic:.34}));
   }
  }
  gl.bindVertexArray(null);}
