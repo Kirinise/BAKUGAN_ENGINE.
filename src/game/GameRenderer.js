@@ -250,23 +250,24 @@ export class GameRenderer{
  for(const b of this.bushes){const dx=b.x-p.x,dz=b.z-p.z;if(dx*dx+dz*dz>46*46)continue;const tone=b.tone;const color=tone<.33?[.12,.34,.12]:tone<.66?[.17,.42,.16]:[.22,.38,.12];this.draw(this.bush,rotY(b.x,.02,b.z,b.s,b.s,b.s,b.rot),color,vp);}
  // Rounded boulders and smaller stones scattered through the clearing.
  for(const q of this.rocks){const dx=q.x-p.x,dz=q.z-p.z;if(dx*dx+dz*dz>52*52)continue;this.draw(this.sphere,model(q.x,q.sy*.78,q.z,q.sx,q.sy,q.sz),[.37,.39,.36],vp);}
- // The Infinity Dragonoid is shown in its fully opened mechanical form only during combat.
- // During exploration the player remains a closed, rolling Bakugan ball.
- if(world.combat&&this.infinityParts&&this.infinityBounds){
+ // The player's actual 11-part Infinity Dragonoid assembly is used in BOTH forms.
+ // Exploration = folded Ball Form; combat = unfolded Open Form. No generic sphere placeholder.
+ if(this.infinityParts&&this.infinityBounds){
   const primary=world.attributeColor??[.88,.18,.08];
   const secondary=world.secondaryAttributeColor??[1,.72,.12];
-  const elapsed=world.combatFormTime??0,openEase=1-Math.pow(1-clamp01(elapsed/.55),3);
+  const form=clamp01(world.formOpen??(world.combat?1:0));
   const target=world.activeEnemy;
-  const yaw=target?Math.atan2(target.x-p.x,target.z-p.z):0;
+  const yaw=target?Math.atan2(target.x-p.x,target.z-p.z):world.cameraYaw;
   const attack=world.playerAttackTimer>0?Math.sin(clamp01(1-world.playerAttackTimer/.48)*Math.PI):0;
   const actorModel=infinityActorMatrix(this.infinityBounds,p.x,p.z,yaw,attack,1);
-  const pose=infinityDragonoidPose(openEase);
-  // A short forward snap and wing/head articulation form the attack beat.
+  const pose=infinityDragonoidPose(form);
+  // Visible attack beat: body recoil plus articulated head and wing movement.
   if(attack>0){
-   if(pose.left_wing)pose.left_wing.angle-=attack*.16;
-   if(pose.right_wing)pose.right_wing.angle+=attack*.16;
-   if(pose.left_head)pose.left_head.angle-=attack*.12;
-   if(pose.right_head)pose.right_head.angle-=attack*.12;
+   if(pose.left_wing)pose.left_wing.angle-=attack*.22;
+   if(pose.right_wing)pose.right_wing.angle+=attack*.22;
+   if(pose.left_head)pose.left_head.angle-=attack*.18;
+   if(pose.right_head)pose.right_head.angle-=attack*.18;
+   if(pose.neck)pose.neck.angle-=attack*.10;
   }
   const colors=infinityPartColors(primary,secondary,world.attribute);
   for(const [name,mesh] of Object.entries(this.infinityParts)){
@@ -275,18 +276,8 @@ export class GameRenderer{
    this.draw(mesh,partModel,colors[name]??primary,vp,{roughness:.3,metallic:.38});
   }
  }else{
-  const ballRadius=.48,roll=world.player.roll??0,axis=world.player.rollAxis??[1,0],ball=rollingModel(p.x,ballRadius,p.z,ballRadius,axis[0],axis[1],roll);
-  const coreColor=(world.attributeColor??[.88,.18,.08]).map(v=>Math.max(.30,v*.78));
-  this.draw(this.sphere,ball,coreColor,vp,{roughness:.32,metallic:.28});
-  const primary=world.attributeColor??[.88,.18,.08],secondary=world.secondaryAttributeColor??[1,.78,.10];
-  const panelColors=[primary,secondary,primary.map(v=>Math.min(1,v*1.16)),secondary.map(v=>Math.min(1,v*1.08))];
-  this.ballPanels.forEach((mesh,i)=>this.draw(mesh,ball,panelColors[i%panelColors.length],vp,{roughness:.26,metallic:.34}));
-  // A single raised gold index on the shell makes the rolling rotation visibly readable.
-  const markerAngle=world.player.roll??0,marker=rotY(p.x,.49,p.z,.075,.018,.34,markerAngle);
-  this.draw(this.ballRidge,marker,[1,.72,.18],vp,{roughness:.2,metallic:.65});
-  this.draw(this.ballCapTop,ball,secondary,vp,{roughness:.24,metallic:.32});
-  this.draw(this.ballCapBottom,ball,[.24,.045,.025],vp,{roughness:.34,metallic:.38});
-  this.draw(this.ballRidge,ball,[.96,.52,.10],vp,{roughness:.22,metallic:.58});
+  // Do not disguise a failed STL load as a fake Bakugan ball.
+  // The model loader exposes its failure in the browser console.
  }
  for(const e of world.enemies){
   if(!e.alive)continue;
