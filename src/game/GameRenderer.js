@@ -240,8 +240,8 @@ export class GameRenderer{
   }
   const parts=TIGRERRA_MODEL_DATA[enemy.species];
   if(!parts)return;
-  const yaw=Math.atan2(world.player.x-enemy.x,world.player.z-enemy.z);
-  const c=Math.cos(yaw),s=Math.sin(yaw);
+  const tigrerraYaw=Math.atan2(world.player.x-enemy.x,world.player.z-enemy.z);
+  const c=Math.cos(tigrerraYaw),s=Math.sin(tigrerraYaw);
   const base=new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,enemy.x,0,enemy.z,1]);
   const blade=enemy.species==="Blade Tigrerra";
   const scale=blade?.76:.82;
@@ -265,7 +265,7 @@ export class GameRenderer{
  for(const t of world.trees)this.collisionObstacles.push({x:t.x,z:t.z,r:5.25});
  for(const q of this.rocks)this.collisionObstacles.push({x:q.x,z:q.z,r:Math.max(q.sx,q.sz)+.48});
  for(const b of this.bushes)this.collisionObstacles.push({x:b.x,z:b.z,r:b.s*.88+.48});
- }const gl=this.gl;gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(this.program);gl.uniform3f(this.loc.light,-.35,.85,.4);const p=world.player,yaw=world.cameraYaw;const back=[Math.sin(yaw),Math.cos(yaw)],distance=8*(world.cameraZoom??1),eye=[p.x-back[0]*distance,5.2*(world.cameraZoom??1),p.z-back[1]*distance],center=[p.x,0.2,p.z+back[1]*1.8],vp=matMul(this.proj,lookAt(eye,center,[0,1,0]));gl.uniform3f(this.loc.camera,eye[0],eye[1],eye[2]);gl.uniform3f(this.loc.fog,.53,.72,.78);this.draw(this.plane,model(0,-.08,0,90,1,90),[.22,.39,.25],vp);
+ }const gl=this.gl;gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(this.program);gl.uniform3f(this.loc.light,-.35,.85,.4);const p=world.player,cameraYawLocal=world.cameraYaw;const back=[Math.sin(cameraYawLocal),Math.cos(cameraYawLocal)],distance=8*(world.cameraZoom??1),eye=[p.x-back[0]*distance,5.2*(world.cameraZoom??1),p.z-back[1]*distance],center=[p.x,0.2,p.z+back[1]*1.8],vp=matMul(this.proj,lookAt(eye,center,[0,1,0]));gl.uniform3f(this.loc.camera,eye[0],eye[1],eye[2]);gl.uniform3f(this.loc.fog,.53,.72,.78);this.draw(this.plane,model(0,-.08,0,90,1,90),[.22,.39,.25],vp);
  if(this.travelPathMesh)this.draw(this.travelPathMesh,model(0,0,0,1,1,1),[.48,.36,.22],vp,{roughness:.95});
  // Giant forest trees: broad trunks, spreading buttress roots and high-poly crowns.
  for(const t of world.trees){const h=21+(Math.abs(t.x*7+t.z*3)%8),tr=1.65+(Math.abs(t.x+t.z)%0.75),c=6.5+(Math.abs(t.x-t.z)%2.2);
@@ -311,9 +311,9 @@ export class GameRenderer{
    this.drawTigrerraBakugan(e,world,vp);
   }else if(world.combat&&world.activeEnemyId===e.id&&this.infinityParts&&this.infinityBounds){
    const palette=e.palette??{primary:e.color,secondary:[1,.78,.18]};
-   const yaw=Math.atan2(p.x-e.x,p.z-e.z);
+   const enemyFacingYaw=Math.atan2(p.x-e.x,p.z-e.z);
    const attack=world.enemyAttackTimer>0?Math.sin(clamp01(1-world.enemyAttackTimer/.52)*Math.PI):0;
-   const enemyModel=infinityActorMatrix(this.infinityBounds,e.x,e.z,yaw,attack,.72);
+   const enemyModel=infinityActorMatrix(this.infinityBounds,e.x,e.z,enemyFacingYaw,attack,.72);
    const pose=infinityDragonoidPose(1);
    if(attack>0){
     if(pose.left_wing)pose.left_wing.angle-=attack*.16;
