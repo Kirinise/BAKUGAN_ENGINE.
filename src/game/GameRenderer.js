@@ -259,9 +259,19 @@ export class GameRenderer{
   const target=world.activeEnemy;
   const yaw=target?Math.atan2(target.x-p.x,target.z-p.z):0;
   const attack=world.playerAttackTimer>0?Math.sin(clamp01(1-world.playerAttackTimer/.48)*Math.PI):0;
-  const partModel=infinityActorMatrix(this.infinityBounds,p.x,p.z,yaw,attack,openEase);
+  const actorModel=infinityActorMatrix(this.infinityBounds,p.x,p.z,yaw,attack,1);
+  const pose=infinityDragonoidPose(openEase);
+  // A short forward snap and wing/head articulation form the attack beat.
+  if(attack>0){
+   if(pose.left_wing)pose.left_wing.angle-=attack*.16;
+   if(pose.right_wing)pose.right_wing.angle+=attack*.16;
+   if(pose.left_head)pose.left_head.angle-=attack*.12;
+   if(pose.right_head)pose.right_head.angle-=attack*.12;
+  }
   const colors=infinityPartColors(primary,secondary,world.attribute);
   for(const [name,mesh] of Object.entries(this.infinityParts)){
+   const joint=pose[name];
+   const partModel=joint?matMul(actorModel,pivotRotation(joint.axis,joint.angle,joint.pivot)):actorModel;
    this.draw(mesh,partModel,colors[name]??primary,vp,{roughness:.3,metallic:.38});
   }
  }else{
@@ -285,9 +295,18 @@ export class GameRenderer{
    const yaw=Math.atan2(p.x-e.x,p.z-e.z);
    const attack=world.enemyAttackTimer>0?Math.sin(clamp01(1-world.enemyAttackTimer/.52)*Math.PI):0;
    const enemyModel=infinityActorMatrix(this.infinityBounds,e.x,e.z,yaw,attack,.72);
+   const pose=infinityDragonoidPose(1);
+   if(attack>0){
+    if(pose.left_wing)pose.left_wing.angle-=attack*.16;
+    if(pose.right_wing)pose.right_wing.angle+=attack*.16;
+    if(pose.left_head)pose.left_head.angle-=attack*.12;
+    if(pose.right_head)pose.right_head.angle-=attack*.12;
+   }
    const colors=infinityPartColors(palette.primary,palette.secondary,e.attribute);
    for(const [name,mesh] of Object.entries(this.infinityParts)){
-    this.draw(mesh,enemyModel,colors[name]??palette.primary,vp,{roughness:.3,metallic:.38});
+    const joint=pose[name];
+    const partModel=joint?matMul(enemyModel,pivotRotation(joint.axis,joint.angle,joint.pivot)):enemyModel;
+    this.draw(mesh,partModel,colors[name]??palette.primary,vp,{roughness:.3,metallic:.38});
    }
   }else{
    const ball=model(e.x,.48,e.z,.48,.48,.48);
