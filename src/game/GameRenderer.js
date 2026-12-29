@@ -141,9 +141,9 @@ export class GameRenderer{
  for(const b of this.bushes){const dx=b.x-p.x,dz=b.z-p.z;if(dx*dx+dz*dz>46*46)continue;const tone=b.tone;const color=tone<.33?[.12,.34,.12]:tone<.66?[.17,.42,.16]:[.22,.38,.12];this.draw(this.bush,rotY(b.x,.02,b.z,b.s,b.s,b.s,b.rot),color,vp);}
  // Rounded boulders and smaller stones scattered through the clearing.
  for(const q of this.rocks){const dx=q.x-p.x,dz=q.z-p.z;if(dx*dx+dz*dz>52*52)continue;this.draw(this.sphere,model(q.x,q.sy*.78,q.z,q.sx,q.sy,q.sz),[.37,.39,.36],vp);}
- // Bakugan remain small relative to the surrounding grass and rocks.
- if(this.infinityParts){
-  // Static Open Form render: original STL coordinates are untouched; scale is applied only at draw time.
+ // The Infinity Dragonoid is shown in its fully opened mechanical form only during combat.
+ // During exploration the player remains a closed, rolling Bakugan ball.
+ if(world.combat&&this.infinityParts){
   const primary=world.attributeColor??[.88,.18,.08];
   const secondary=world.secondaryAttributeColor??primary;
   const colors={
@@ -151,15 +151,13 @@ export class GameRenderer{
    left_wing:secondary,right_wing:secondary,right_head:secondary,left_head:secondary,
    right_body:primary,left_body:primary,horn:secondary
   };
-  const pose=infinityDragonoidPose(world.openAmount??1);
+  // STL vertices are kept exactly as supplied. No guessed hinge pivots are applied:
+  // the battle pose uses the source assembly's authored open-form coordinates.
   for(const [name,mesh] of Object.entries(this.infinityParts)){
-   const color=colors[name]??primary;
-   const joint=pose[name]??{pivot:[0,0,0],axis:[0,1,0],angle:0};
-   const partModel=infinityPartModel(p.x,.49,p.z,.03,joint);
-   this.draw(mesh,partModel,color,vp,{roughness:.3,metallic:.38});
+   const partModel=model(p.x,.49,p.z,.03,.03,.03);
+   this.draw(mesh,partModel,colors[name]??primary,vp,{roughness:.3,metallic:.38});
   }
  }else{
-  // Procedural closed-ball fallback remains visible until every STL part loads successfully.
   const ballRadius=.48,roll=world.player.roll??0,axis=world.player.rollAxis??[1,0],ball=rollingModel(p.x,ballRadius,p.z,ballRadius,axis[0],axis[1],roll);
   this.draw(this.sphere,ball,[.075,.035,.025],vp,{roughness:.38,metallic:.42});
   const panelColors=world.attribute==="PYRUS"?[[.78,.045,.025],[.91,.075,.035],[.70,.035,.025],[.98,.12,.045]]:[[...world.attributeColor],[...world.attributeColor.map(v=>Math.min(1,v*1.12))],[...world.attributeColor.map(v=>v*.82)],[...world.attributeColor]];
