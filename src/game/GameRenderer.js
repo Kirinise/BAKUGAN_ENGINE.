@@ -1,4 +1,5 @@
 import { loadInfinityDragonoidAssembly } from "./InfinityDragonoidAssembly.js";
+import { infinityDragonoidPose } from "./InfinityDragonoidRig.js";
 
 const VS=`#version 300 es
 in vec3 aPosition; in vec3 aNormal; uniform mat4 uMvp; uniform mat4 uModel; out vec3 vNormal; out vec3 vWorld;
@@ -9,6 +10,24 @@ void main(){vec3 n=normalize(vNormal),l=normalize(uLight),v=normalize(vec3(0.0,5
 function makeShader(gl,t,s){const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(x));return x;}
 function makeProgram(gl){const p=gl.createProgram(),v=makeShader(gl,gl.VERTEX_SHADER,VS),f=makeShader(gl,gl.FRAGMENT_SHADER,FS);gl.attachShader(p,v);gl.attachShader(p,f);gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return p;}
 function matMul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o;}
+
+function pivotRotation(axis,angle,pivot){
+ const [x0,y0,z0]=axis,l=Math.hypot(x0,y0,z0)||1,x=x0/l,y=y0/l,z=z0/l,c=Math.cos(angle),s=Math.sin(angle),t=1-c;
+ const r=new Float32Array([
+  t*x*x+c,t*x*y+s*z,t*x*z-s*y,0,
+  t*x*y-s*z,t*y*y+c,t*y*z+s*x,0,
+  t*x*z+s*y,t*y*z-s*x,t*z*z+c,0,
+  0,0,0,1
+ ]);
+ const to=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,pivot[0],pivot[1],pivot[2],1]);
+ const from=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,-pivot[0],-pivot[1],-pivot[2],1]);
+ return matMul(matMul(to,r),from);
+}
+function infinityPartModel(x,y,z,scale,joint){
+ const world=model(x,y,z,scale,scale,scale);
+ return matMul(world,pivotRotation(joint.axis,joint.angle,joint.pivot));
+}
+
 function perspective(fovy,aspect,n,f){const q=1/Math.tan(fovy/2),nf=1/(n-f);return new Float32Array([q/aspect,0,0,0,0,q,0,0,0,0,(f+n)*nf,-1,0,0,2*f*n*nf,0]);}
 function lookAt(eye,center,up){const norm=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l)},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],sub=(a,b)=>a.map((x,i)=>x-b[i]);const z=norm(sub(eye,center)),x=norm(cross(up,z)),y=cross(z,x);return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-x.reduce((s,v,i)=>s+v*eye[i],0),-y.reduce((s,v,i)=>s+v*eye[i],0),-z.reduce((s,v,i)=>s+v*eye[i],0),1]);}
 function model(x,y,z,sx,sy,sz){return new Float32Array([sx,0,0,0,0,sy,0,0,0,0,sz,0,x,y,z,1]);}
@@ -124,7 +143,6 @@ export class GameRenderer{
  // Bakugan remain small relative to the surrounding grass and rocks.
  if(this.infinityParts){
   // Static Open Form render: original STL coordinates are untouched; scale is applied only at draw time.
-  const partModel=model(p.x,.49,p.z,.03,.03,.03);
   const primary=world.attributeColor??[.88,.18,.08];
   const secondary=world.secondaryAttributeColor??primary;
   const colors={
@@ -132,8 +150,11 @@ export class GameRenderer{
    left_wing:secondary,right_wing:secondary,right_head:secondary,left_head:secondary,
    right_body:primary,left_body:primary,horn:secondary
   };
+  const pose=infinityDragonoidPose(world.openAmount??1);
   for(const [name,mesh] of Object.entries(this.infinityParts)){
-   const color=name==="inside_hinge"?colors[name]:(colors[name]??primary);
+   const color=colors[name]??primary;
+   const joint=pose[name]??{pivot:[0,0,0],axis:[0,1,0],angle:0};
+   const partModel=infinityPartModel(p.x,.49,p.z,.03,joint);
    this.draw(mesh,partModel,color,vp,{roughness:.3,metallic:.38});
   }
  }else{
