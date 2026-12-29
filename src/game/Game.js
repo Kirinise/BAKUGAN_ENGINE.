@@ -14,7 +14,20 @@ const palette={
 const world={player:{x:0,z:0,hp:100},cameraYaw:0,cameraZoom:1,autoHeading:[0,1],attributeColor:palette.PYRUS.primary,secondaryAttributeColor:palette.PYRUS.secondary,attribute:"PYRUS",trees:[],enemies:[]};
 for(let i=0;i<14;i++){const a=i*2.399,r=10+(i%5)*6;world.trees.push({x:Math.cos(a)*r,z:Math.sin(a)*r});}
 const enemyAttributes=["VENTUS","AQUOS","DARKUS","HAOS","SUBTERRA","PYRUS"];
-for(let i=0;i<7;i++){const a=i*2.399,r=9+(i%4)*4,attribute=enemyAttributes[i%enemyAttributes.length],colors=palette[attribute];world.enemies.push({id:i,x:Math.cos(a)*r,z:Math.sin(a)*r,hp:60,maxHp:60,alive:true,species:i===0?"Tigrerra":i===1?"Blade Tigrerra":"Infinity Dragonoid",attribute,palette:colors,color:colors.primary,mode:i%3===0?"hunter":"territorial",cooldown:0,attack:0});}
+let currentWave=0,waveSpawnTimer=0,nextEnemyId=0;
+function spawnWave(){
+ currentWave++;
+ const count=Math.min(3+Math.floor((currentWave-1)/2),6);
+ const routeStart=(currentWave*7)%exploreRoute.length;
+ for(let i=0;i<count;i++){
+  const point=exploreRoute[(routeStart+i*Math.max(1,Math.floor(exploreRoute.length/count)))%exploreRoute.length];
+  const attribute=enemyAttributes[(currentWave+i-1)%enemyAttributes.length],colors=palette[attribute];
+  const species=currentWave===1?(i===0?"Tigrerra":i===1?"Blade Tigrerra":"Infinity Dragonoid"):"Infinity Dragonoid";
+  world.enemies.push({id:nextEnemyId++,x:point[0],z:point[1],hp:60+Math.floor((currentWave-1)/2)*10,maxHp:60+Math.floor((currentWave-1)/2)*10,alive:true,species,attribute,palette:colors,color:colors.primary,mode:i%3===0?"hunter":"territorial",cooldown:0,attack:0,wave:currentWave});
+ }
+ setToast("WAVE "+currentWave+" · "+count+" ENEMIES APPROACHING");
+}
+spawnWave();
 let activeEnemy=null,combat=false,autoAbilities=true,autoExplore=false,last=performance.now(),move={x:0,y:0},drag=null,routeIndex=0,manualOverride=0;
 let level=1,xp=0,selectedCard=0,playerDown=false,respawnTimer=0,playerAttackTimer=0,enemyAttackTimer=0,combatElapsed=0,formOpen=0;
 const cards=[{name:"POWER",damage:22,cooldown:7},{name:"BURST",damage:30,cooldown:11},{name:"GUARD",damage:0,cooldown:14},{name:"SURGE",damage:42,cooldown:18}];
@@ -73,8 +86,8 @@ function awardXp(amount){
 function defeatEnemy(e){if(!e.alive)return;e.alive=false;awardXp(35);if(activeEnemy===e)endCombat();}
 function activateCard(index,e){if(cardCooldowns[index]>0)return false;const card=cards[index];world.playerAttackPulse=1;playerAttackTimer=.48;if(index===2){world.player.hp=Math.min(100,world.player.hp+18);setToast("GUARD card · HP restored");}else if(e&&e.alive){e.hp=Math.max(0,e.hp-card.damage);setToast(card.name+" card activated!");if(e.hp<=0)defeatEnemy(e);}else{return false;}cardCooldowns[index]=card.cooldown;return true;}
 function updateCardUI(){document.querySelectorAll(".card-slot").forEach((el,i)=>{const left=cardCooldowns[i];el.querySelector("small").textContent=left>0?left.toFixed(1)+"s":"READY";el.classList.toggle("selected",i===selectedCard);});}
-function endCombat(){combat=false;world.combat=false;world.combatFormStarted=0;combatElapsed=0;playerAttackTimer=0;enemyAttackTimer=0;activeEnemy=null;world.activeEnemy=null;world.activeEnemyId=null;combatTag.textContent="EXPLORATION";combatTag.classList.remove("active");enemyHp.style.width="0%";setToast("Encounter cleared · +EXP");}
-function update(dt){const p=world.player;if(playerDown){respawnTimer-=dt;if(respawnTimer<=0){playerDown=false;p.hp=100;setToast("BAKUGAN RECOVERED · RESUME EXPLORATION");}else{hp.style.width="0%";status.textContent="RECOVERING · "+respawnTimer.toFixed(1)+"s";skill.disabled=true;return;}}const forward=[Math.sin(world.cameraYaw),Math.cos(world.cameraYaw)],right=[Math.cos(world.cameraYaw),-Math.sin(world.cameraYaw)];let vx=right[0]*move.x+forward[0]*move.y,vz=right[1]*move.x+forward[1]*move.y;const manualLength=Math.hypot(vx,vz);if(manualLength>.12)manualOverride=.7;else manualOverride=Math.max(0,manualOverride-dt);if(autoExplore&&manualOverride<=0&&manualLength<.12){
+function endCombat(){combat=false;world.combat=false;world.combatFormStarted=0;combatElapsed=0;playerAttackTimer=0;enemyAttackTimer=0;activeEnemy=null;world.activeEnemy=null;world.activeEnemyId=null;combatTag.textContent="EXPLORATION";combatTag.classList.remove("active");enemyHp.style.width="0%";setToast("Enemy defeated · wave "+currentWave+" continues");}
+function update(dt){const p=world.player;if(!combat&&!playerDown&&world.enemies.every(e=>!e.alive)){if(waveSpawnTimer<=0){waveSpawnTimer=4;}else{waveSpawnTimer-=dt;if(waveSpawnTimer<=0)spawnWave();}}else if(world.enemies.some(e=>e.alive)){waveSpawnTimer=0;}if(playerDown){respawnTimer-=dt;if(respawnTimer<=0){playerDown=false;p.hp=100;setToast("BAKUGAN RECOVERED · RESUME EXPLORATION");}else{hp.style.width="0%";status.textContent="RECOVERING · "+respawnTimer.toFixed(1)+"s";skill.disabled=true;return;}}const forward=[Math.sin(world.cameraYaw),Math.cos(world.cameraYaw)],right=[Math.cos(world.cameraYaw),-Math.sin(world.cameraYaw)];let vx=right[0]*move.x+forward[0]*move.y,vz=right[1]*move.x+forward[1]*move.y;const manualLength=Math.hypot(vx,vz);if(manualLength>.12)manualOverride=.7;else manualOverride=Math.max(0,manualOverride-dt);if(autoExplore&&manualOverride<=0&&manualLength<.12){
  // AUTO EXPLORE follows the marked, obstacle-cleared travel trail.
  let target,arrivalRadius;
  target=exploreRoute[routeIndex];arrivalRadius=2.0;
