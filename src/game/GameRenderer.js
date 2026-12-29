@@ -283,6 +283,17 @@ export class GameRenderer{
  for(const q of this.rocks){const dx=q.x-p.x,dz=q.z-p.z;if(dx*dx+dz*dz>52*52)continue;this.draw(this.sphere,model(q.x,q.sy*.78,q.z,q.sx,q.sy,q.sz),[.37,.39,.36],vp);}
  // Closed Ball Form uses a stable spherical shell. The supplied STL assembly is an
  // Open Form source; its undocumented hinge pivots must NOT be guessed for closure.
+ if(world.playerSpecies==="Tigrerra"||world.playerSpecies==="Blade Tigrerra"){
+  const fake={id:"player-preview",species:world.playerSpecies,x:p.x,z:p.z,palette:{primary:world.attributeColor??[.88,.18,.08],secondary:world.secondaryAttributeColor??[.82,.82,.72]},attribute:world.attribute??"PYRUS"};
+  if((world.formOpen??0)>.5)this.drawTigrerraBakugan(fake,{...world,combat:true,activeEnemyId:fake.id},vp);
+  else{
+   const ball=model(p.x,.49,p.z,.493,.493,.493);
+   this.ballPanels.forEach((mesh,i)=>this.draw(mesh,ball,i%2?[.82,.82,.72]:(world.attributeColor??[.88,.18,.08]),vp,{roughness:.26,metallic:.34}));
+   this.draw(this.ballCapTop,ball,world.secondaryAttributeColor??[.82,.82,.72],vp,{roughness:.24,metallic:.32});
+   this.draw(this.ballCapBottom,ball,world.attributeColor??[.88,.18,.08],vp,{roughness:.24,metallic:.32});
+   this.draw(this.ballRidge,ball,[.82,.58,.12],vp,{roughness:.25,metallic:.48});
+  }
+ }else{
  const primary=world.attributeColor??[.88,.18,.08];
  const secondary=world.secondaryAttributeColor??[1,.72,.12];
  const form=clamp01(world.formOpen??(world.combat?1:0));
@@ -305,6 +316,7 @@ export class GameRenderer{
   }
  }
 
+ }
  for(const e of world.enemies){
   if(!e.alive)continue;
   if(e.species==="Tigrerra"||e.species==="Blade Tigrerra"){
