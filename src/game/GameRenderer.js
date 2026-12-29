@@ -142,17 +142,29 @@ export class GameRenderer{
  gl.enable(gl.DEPTH_TEST);gl.clearColor(.40,.66,.78,1);this.resize();}
  movePlayer(world,dx,dz){
   const p=world.player,obstacles=this.collisionObstacles??[];
+  // Sweep movement in short increments so a fast frame cannot tunnel through an obstacle.
+  const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.10)),sx=dx/steps,sz=dz/steps;
   const resolve=(x,z)=>{
    let rx=x,rz=z;
-   for(let pass=0;pass<3;pass++)for(const o of obstacles){
-    const ox=rx-o.x,oz=rz-o.z,min=o.r,d2=ox*ox+oz*oz;
-    if(d2<min*min){const d=Math.sqrt(d2)||.0001,scale=min/d;rx=o.x+ox*scale;rz=o.z+oz*scale;}
+   for(let pass=0;pass<6;pass++){
+    let changed=false;
+    for(const o of obstacles){
+     const ox=rx-o.x,oz=rz-o.z,min=o.r+.50,d2=ox*ox+oz*oz;
+     if(d2<min*min){
+      const d=Math.sqrt(d2)||.0001,scale=min/d;
+      rx=o.x+ox*scale;rz=o.z+oz*scale;changed=true;
+     }
+    }
+    if(!changed)break;
    }
    return [clampWorld(rx,-42,42),clampWorld(rz,-42,42)];
   };
-  const xOnly=resolve(p.x+dx,p.z);
-  const zOnly=resolve(xOnly[0],p.z+dz);
-  p.x=zOnly[0];p.z=zOnly[1];
+  for(let i=0;i<steps;i++){
+   // Axis-separated resolution preserves sliding along rocks and tree trunks.
+   const xOnly=resolve(p.x+sx,p.z);
+   const zOnly=resolve(xOnly[0],p.z+sz);
+   p.x=zOnly[0];p.z=zOnly[1];
+  }
  }
  upload(p,n){const gl=this.gl,vao=gl.createVertexArray();gl.bindVertexArray(vao);for(const [data,name] of [[p,"aPosition"],[n,"aNormal"]]){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);const a=gl.getAttribLocation(this.program,name);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,0,0);}gl.bindVertexArray(null);return {vao,count:p.length/3};}
  resize(){const d=Math.min(window.devicePixelRatio||1,1.5),w=Math.max(1,Math.floor(this.canvas.clientWidth*d)),h=Math.max(1,Math.floor(this.canvas.clientHeight*d));this.canvas.width=w;this.canvas.height=h;if(this.fallback){this.ctx.setTransform(d,0,0,d,0,0);return;}const gl=this.gl;gl.viewport(0,0,w,h);this.proj=perspective(Math.PI/3,w/h,.1,180);}
