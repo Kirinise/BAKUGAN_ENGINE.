@@ -32,7 +32,7 @@ function update(dt){const p=world.player;if(playerDown){respawnTimer-=dt;if(resp
  let dx=target[0]-p.x,dz=target[1]-p.z,d=Math.hypot(dx,dz);
  if(!hunt&&d<arrivalRadius){routeIndex=(routeIndex+1)%exploreRoute.length;target=exploreRoute[routeIndex];dx=target[0]-p.x;dz=target[1]-p.z;d=Math.hypot(dx,dz);}
  if(d>arrivalRadius){const desiredX=dx/d,desiredZ=dz/d;const heading=world.autoHeading??[Math.sin(world.cameraYaw),Math.cos(world.cameraYaw)];const currentAngle=Math.atan2(heading[0],heading[1]);const desiredAngle=Math.atan2(desiredX,desiredZ);let delta=Math.atan2(Math.sin(desiredAngle-currentAngle),Math.cos(desiredAngle-currentAngle));delta=clamp(delta,-1.65*dt,1.65*dt);const angle=currentAngle+delta;world.autoHeading=[Math.sin(angle),Math.cos(angle)];vx=world.autoHeading[0];vz=world.autoHeading[1];world.cameraYaw=angle;}
-}const len=Math.hypot(vx,vz);if(len>1){vx/=len;vz/=len;}const previousX=p.x,previousZ=p.z;p.x=clamp(p.x+vx*5.2*dt,-42,42);p.z=clamp(p.z+vz*5.2*dt,-42,42);
+}const len=Math.hypot(vx,vz);if(len>1){vx/=len;vz/=len;}const previousX=p.x,previousZ=p.z;renderer.movePlayer(world,vx*5.2*dt,vz*5.2*dt);
  // A Bakugan ball rolls by the distance travelled: one full circumference equals one full revolution.
  const travelX=p.x-previousX,travelZ=p.z-previousZ,travel=Math.hypot(travelX,travelZ);
  if(travel>1e-5){p.rollAxis=[travelZ/travel,-travelX/travel];p.roll=(p.roll??0)+travel/.48;}
