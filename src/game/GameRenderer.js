@@ -30,7 +30,7 @@ function infinityPartModel(x,y,z,scale,joint){
 
 function perspective(fovy,aspect,n,f){const q=1/Math.tan(fovy/2),nf=1/(n-f);return new Float32Array([q/aspect,0,0,0,0,q,0,0,0,0,(f+n)*nf,-1,0,0,2*f*n*nf,0]);}
 function lookAt(eye,center,up){const norm=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l)},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],sub=(a,b)=>a.map((x,i)=>x-b[i]);const z=norm(sub(eye,center)),x=norm(cross(up,z)),y=cross(z,x);return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-x.reduce((s,v,i)=>s+v*eye[i],0),-y.reduce((s,v,i)=>s+v*eye[i],0),-z.reduce((s,v,i)=>s+v*eye[i],0),1]);}
-function model(x,y,z,sx,sy,sz){return new Float32Array([sx,0,0,0,0,sy,0,0,0,0,sz,0,x,y,z,1]);}
+function clamp01(v){return Math.max(0,Math.min(1,v));}\nfunction model(x,y,z,sx,sy,sz){return new Float32Array([sx,0,0,0,0,sy,0,0,0,0,sz,0,x,y,z,1]);}
 function rollingModel(x,y,z,r,axisX,axisZ,angle){
  // Rodrigues rotation about the horizontal axis perpendicular to the travel direction.
  const len=Math.hypot(axisX,axisZ)||1,ax=axisX/len,az=axisZ/len,c=Math.cos(angle),sn=Math.sin(angle),t=1-c;
@@ -110,7 +110,16 @@ function rootData(){
 }
 function rand(seed){let x=seed|0;return ()=>{x=(x*1664525+1013904223)|0;return (x>>>0)/4294967296;};}
 export class GameRenderer{
- constructor(canvas){this.canvas=canvas;const gl=this.gl=canvas.getContext("webgl2",{alpha:false,antialias:true});if(!gl){this.fallback=true;this.ctx=canvas.getContext("2d");if(!this.ctx)throw Error("Neither WebGL 2 nor Canvas 2D is available.");this.resize();return;}this.program=makeProgram(gl);gl.useProgram(this.program);this.loc={mvp:gl.getUniformLocation(this.program,"uMvp"),model:gl.getUniformLocation(this.program,"uModel"),color:gl.getUniformLocation(this.program,"uColor"),light:gl.getUniformLocation(this.program,"uLight"),camera:gl.getUniformLocation(this.program,"uCamera"),fog:gl.getUniformLocation(this.program,"uFogColor"),roughness:gl.getUniformLocation(this.program,"uRoughness"),metallic:gl.getUniformLocation(this.program,"uMetallic"),alpha:gl.getUniformLocation(this.program,"uAlpha")};this.sphere=this.upload(...sphereData());this.infinityParts=null;loadInfinityDragonoidAssembly().then(parts=>{this.infinityParts={};for(const [name,mesh] of Object.entries(parts))this.infinityParts[name]=this.upload(mesh.positions,mesh.normals);}).catch(error=>{this.infinityModelError=error;});
+ constructor(canvas){this.canvas=canvas;const gl=this.gl=canvas.getContext("webgl2",{alpha:false,antialias:true});if(!gl){this.fallback=true;this.ctx=canvas.getContext("2d");if(!this.ctx)throw Error("Neither WebGL 2 nor Canvas 2D is available.");this.resize();return;}this.program=makeProgram(gl);gl.useProgram(this.program);this.loc={mvp:gl.getUniformLocation(this.program,"uMvp"),model:gl.getUniformLocation(this.program,"uModel"),color:gl.getUniformLocation(this.program,"uColor"),light:gl.getUniformLocation(this.program,"uLight"),camera:gl.getUniformLocation(this.program,"uCamera"),fog:gl.getUniformLocation(this.program,"uFogColor"),roughness:gl.getUniformLocation(this.program,"uRoughness"),metallic:gl.getUniformLocation(this.program,"uMetallic"),alpha:gl.getUniformLocation(this.program,"uAlpha")};this.sphere=this.upload(...sphereData());this.infinityParts=null;this.infinityBounds=null;this.infinityLoadState="loading";
+ loadInfinityDragonoidAssembly().then(parts=>{
+  const names=Object.keys(parts),min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+  for(const mesh of Object.values(parts))for(let i=0;i<mesh.positions.length;i+=3)for(let k=0;k<3;k++){const v=mesh.positions[i+k];if(v<min[k])min[k]=v;if(v>max[k])max[k]=v;}
+  const center=min.map((v,k)=>(v+max[k])*.5),extent=Math.max(...max.map((v,k)=>v-min[k]));
+  if(!Number.isFinite(extent)||extent<1e-5)throw new Error("Infinity Dragonoid STL assembly has invalid dimensions.");
+  this.infinityBounds={center,scale:1.55/extent};
+  this.infinityParts={};for(const [name,mesh] of Object.entries(parts))this.infinityParts[name]=this.upload(mesh.positions,mesh.normals);
+  this.infinityLoadState="ready";
+ }).catch(error=>{this.infinityModelError=error;this.infinityLoadState="error";console.error("Infinity Dragonoid load failed",error);});
  // Eight curved shell panels leave dark mechanical seams visible while rolling.
  this.ballPanels=[];
  for(let i=0;i<8;i++){const a=i*Math.PI/4+.035,b=(i+1)*Math.PI/4-.035;this.ballPanels.push(this.upload(...Object.values(shellPatchData(a,b,-1.18,1.18))));}
@@ -143,7 +152,7 @@ export class GameRenderer{
  for(const q of this.rocks){const dx=q.x-p.x,dz=q.z-p.z;if(dx*dx+dz*dz>52*52)continue;this.draw(this.sphere,model(q.x,q.sy*.78,q.z,q.sx,q.sy,q.sz),[.37,.39,.36],vp);}
  // The Infinity Dragonoid is shown in its fully opened mechanical form only during combat.
  // During exploration the player remains a closed, rolling Bakugan ball.
- if(world.combat&&this.infinityParts){
+ if(world.combat&&this.infinityParts&&this.infinityBounds){
   const primary=world.attributeColor??[.88,.18,.08];
   const secondary=world.secondaryAttributeColor??primary;
   const colors={
@@ -153,8 +162,14 @@ export class GameRenderer{
   };
   // STL vertices are kept exactly as supplied. No guessed hinge pivots are applied:
   // the battle pose uses the source assembly's authored open-form coordinates.
+  const elapsed=world.combatFormTime??0,openEase=1-Math.pow(1-clamp01(elapsed/.48),3);
+  const fit=this.infinityBounds,baseScale=fit.scale*openEase;
+  const center=fit.center;
+  const partModel=new Float32Array([
+   baseScale,0,0,0, 0,baseScale,0,0, 0,0,baseScale,0,
+   p.x-center[0]*baseScale,.49-center[1]*baseScale,p.z-center[2]*baseScale,1
+  ]);
   for(const [name,mesh] of Object.entries(this.infinityParts)){
-   const partModel=model(p.x,.49,p.z,.03,.03,.03);
    this.draw(mesh,partModel,colors[name]??primary,vp,{roughness:.3,metallic:.38});
   }
  }else{
@@ -162,6 +177,9 @@ export class GameRenderer{
   this.draw(this.sphere,ball,[.075,.035,.025],vp,{roughness:.38,metallic:.42});
   const panelColors=world.attribute==="PYRUS"?[[.78,.045,.025],[.91,.075,.035],[.70,.035,.025],[.98,.12,.045]]:[[...world.attributeColor],[...world.attributeColor.map(v=>Math.min(1,v*1.12))],[...world.attributeColor.map(v=>v*.82)],[...world.attributeColor]];
   this.ballPanels.forEach((mesh,i)=>this.draw(mesh,ball,panelColors[i%panelColors.length],vp,{roughness:.26,metallic:.34}));
+  // A single raised gold index on the shell makes the rolling rotation visibly readable.
+  const markerAngle=world.player.roll??0,marker=rotY(p.x,.49,p.z,.075,.018,.34,markerAngle);
+  this.draw(this.ballRidge,marker,[1,.72,.18],vp,{roughness:.2,metallic:.65});
   this.draw(this.ballCapTop,ball,world.attribute==="PYRUS"?[.94,.10,.035]:world.attributeColor,vp,{roughness:.24,metallic:.32});
   this.draw(this.ballCapBottom,ball,[.24,.045,.025],vp,{roughness:.34,metallic:.38});
   this.draw(this.ballRidge,ball,[.96,.52,.10],vp,{roughness:.22,metallic:.58});
