@@ -36,10 +36,26 @@ function hasClearLineOfSight(ax,az,bx,bz){
 }
 function nearest(){let best=null,d=Infinity;for(const e of world.enemies){if(!e.alive)continue;const q=Math.hypot(e.x-world.player.x,e.z-world.player.z);if(q<d){best=e;d=q;}}return {enemy:best,distance:d};}
 function startCombat(e){if(combat)return;combat=true;world.combat=true;world.combatFormStarted=performance.now();combatElapsed=0;playerAttackTimer=0;enemyAttackTimer=0;activeEnemy=e;world.activeEnemy=e;world.activeEnemyId=e.id;combatTag.textContent="AUTO COMBAT";combatTag.classList.add("active");enemyName.textContent=e.mode==="hunter"?"HUNTER BAKUGAN":"TERRITORIAL BAKUGAN";setToast("Enemy encounter!");}
+const EVOLUTION_STAGES=[
+ {level:1,name:"Dragonoid",short:"BASE DRAGONOID"},
+ {level:60,name:"Delta Dragonoid",short:"DELTA DRAGONOID"},
+ {level:120,name:"Ultimate Dragonoid",short:"ULTIMATE DRAGONOID"},
+ {level:180,name:"Infinity Dragonoid",short:"INFINITY DRAGONOID"},
+ {level:240,name:"Perfect Dragonoid",short:"PERFECT DRAGONOID · SPECIAL CORE FORM"},
+ {level:300,name:"Neo Dragonoid",short:"NEO DRAGONOID"},
+ {level:360,name:"Cross Dragonoid",short:"CROSS DRAGONOID"},
+ {level:420,name:"Helix Dragonoid",short:"HELIX DRAGONOID"},
+ {level:480,name:"Lumino Dragonoid",short:"LUMINO DRAGONOID"},
+ {level:540,name:"Blitz Dragonoid",short:"BLITZ DRAGONOID"},
+ {level:600,name:"Titanium Dragonoid",short:"TITANIUM DRAGONOID"},
+ {level:660,name:"Fusion Dragonoid",short:"FUSION DRAGONOID"}
+];
+function currentEvolution(){let stage=EVOLUTION_STAGES[0];for(const s of EVOLUTION_STAGES)if(level>=s.level)stage=s;return stage;}
+function nextEvolution(){return EVOLUTION_STAGES.find(s=>s.level>level)??null;}
 function xpNeeded(){return 100+level*25;}
-function updateProgress(){levelLabel.textContent="LV "+level;xpLabel.textContent=xp+" / "+xpNeeded()+" XP";xpFill.style.width=(xp/xpNeeded()*100)+"%";evolutionCurrent.textContent="CURRENT FORM · "+(level<60?"BASE BAKUGAN":level<120?"EVOLUTION 1":"EVOLUTION 2");}
+function updateProgress(){levelLabel.textContent="LV "+level;xpLabel.textContent=xp+" / "+xpNeeded()+" XP";xpFill.style.width=(xp/xpNeeded()*100)+"%";const stage=currentEvolution(),next=nextEvolution();evolutionCurrent.textContent="CURRENT FORM · "+stage.short+(next?" · NEXT "+next.name+" AT LV "+next.level:" · FINAL EVOLUTION");}
 const TEMP_XP_MULTIPLIER=1000; // Temporary evolution-testing boost; restore to 1 after testing.
-function awardXp(amount){xp+=amount*TEMP_XP_MULTIPLIER;while(level<180&&xp>=xpNeeded()){xp-=xpNeeded();level++;setToast(level===60||level===120?"Evolution milestone reached!":"LEVEL UP · LEVEL "+level);}updateProgress();}
+function awardXp(amount){xp+=amount*TEMP_XP_MULTIPLIER;while(level<660&&xp>=xpNeeded()){xp-=xpNeeded();level++;const stage=EVOLUTION_STAGES.find(s=>s.level===level);setToast(stage?"EVOLUTION UNLOCKED · "+stage.name:"LEVEL UP · LEVEL "+level);}if(level>=660){xp=0;}updateProgress();}
 function defeatEnemy(e){if(!e.alive)return;e.alive=false;awardXp(35);if(activeEnemy===e)endCombat();}
 function activateCard(index,e){if(cardCooldowns[index]>0)return false;const card=cards[index];world.playerAttackPulse=1;playerAttackTimer=.48;if(index===2){world.player.hp=Math.min(100,world.player.hp+18);setToast("GUARD card · HP restored");}else if(e&&e.alive){e.hp=Math.max(0,e.hp-card.damage);setToast(card.name+" card activated!");if(e.hp<=0)defeatEnemy(e);}else{return false;}cardCooldowns[index]=card.cooldown;return true;}
 function updateCardUI(){document.querySelectorAll(".card-slot").forEach((el,i)=>{const left=cardCooldowns[i];el.querySelector("small").textContent=left>0?left.toFixed(1)+"s":"READY";el.classList.toggle("selected",i===selectedCard);});}
