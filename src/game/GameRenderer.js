@@ -109,20 +109,27 @@ function rootData(){
  }}
  return {p,n};
 }
-function infinityPartColors(primary,secondary){
+function infinityPartColors(primary,secondary,attribute="PYRUS"){
+ // Keep the toy's mechanical structure readable; attribute colors are armor accents,
+ // while joints and exposed inner mechanisms remain neutral metal.
+ const metal=[.48,.52,.55],darkMetal=[.12,.14,.17];
+ const gold=attribute==="PYRUS"?[.92,.66,.12]:secondary.map(v=>Math.min(1,v*.82+.12));
  return {
-  inside_hinge:[.13,.14,.16],neck:secondary,left_foot:primary,right_foot:primary,
-  left_wing:secondary,right_wing:secondary,right_head:secondary,left_head:secondary,
-  right_body:primary,left_body:primary,horn:secondary
+  inside_hinge:darkMetal,neck:metal,
+  left_foot:gold,right_foot:gold,
+  left_wing:secondary,right_wing:secondary,
+  right_head:primary,left_head:primary,
+  right_body:primary,left_body:primary,
+  horn:gold
  };
 }
-function drawInfinityAssembly(renderer,parts,bounds,x,z,primary,secondary,vp,scaleFactor=1){
+function drawInfinityAssembly(renderer,parts,bounds,x,z,primary,secondary,attribute,vp,scaleFactor=1){
  const fit=bounds,scale=fit.scale*scaleFactor,center=fit.center;
  const partModel=new Float32Array([
   scale,0,0,0, 0,scale,0,0, 0,0,scale,0,
   x-center[0]*scale,.49-center[1]*scale,z-center[2]*scale,1
  ]);
- const colors=infinityPartColors(primary,secondary);
+ const colors=infinityPartColors(primary,secondary,attribute);
  for(const [name,mesh] of Object.entries(parts)){
   renderer.draw(mesh,partModel,colors[name]??primary,vp,{roughness:.3,metallic:.38});
  }
@@ -207,7 +214,7 @@ export class GameRenderer{
  if(world.combat&&this.infinityParts&&this.infinityBounds){
   const primary=world.attributeColor??[.88,.18,.08];
   const secondary=world.secondaryAttributeColor??[1,.72,.12];
-  const colors=infinityPartColors(primary,secondary);
+  const colors=infinityPartColors(primary,secondary,world.attribute);
   // STL vertices are kept exactly as supplied. No guessed hinge pivots are applied:
   // the battle pose uses the source assembly's authored open-form coordinates.
   const elapsed=world.combatFormTime??0,openEase=1-Math.pow(1-clamp01(elapsed/.48),3);
@@ -238,7 +245,7 @@ export class GameRenderer{
   if(!e.alive)continue;
   if(this.infinityParts&&this.infinityBounds){
    const palette=e.palette??{primary:e.color,secondary:[1,.78,.18]};
-   drawInfinityAssembly(this,this.infinityParts,this.infinityBounds,e.x,e.z,palette.primary,palette.secondary,vp,.68);
+   drawInfinityAssembly(this,this.infinityParts,this.infinityBounds,e.x,e.z,palette.primary,palette.secondary,e.attribute,vp,.68);
   }else{
    this.draw(this.sphere,model(e.x,.38,e.z,.40,.40,.40),e.color,vp);
   }
