@@ -66,7 +66,8 @@ function goldRidgeData(){
  }
  return {p,n};
 }
-\nfunction bushData(){
+
+function bushData(){
  const p=[],n=[],lat=12,lon=16;
  const lobes=[
   {x:0,y:.42,z:0,sx:.78,sy:.58,sz:.70},
