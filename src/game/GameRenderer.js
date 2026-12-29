@@ -264,8 +264,10 @@ export class GameRenderer{
   this.draw(this.ballCapBottom,ball,primary,vp,{roughness:.24,metallic:.32});
   this.draw(this.ballRidge,ball,[.82,.58,.12],vp,{roughness:.25,metallic:.48});
  }
- if(form>=.999&&this.infinityParts&&this.infinityBounds){
-  const actorModel=infinityActorMatrix(this.infinityBounds,p.x,p.z,yaw,attack,1);
+ if(form>.08&&this.infinityParts&&this.infinityBounds){
+  // Scale-in is an explicit transition placeholder until verified CAD pivots are supplied.
+  const opening=clamp01((form-.08)/.92);
+  const actorModel=infinityActorMatrix(this.infinityBounds,p.x,p.z,yaw,attack,.08+.92*opening);
   const colors=infinityPartColors(primary,secondary,world.attribute);
   for(const [name,mesh] of Object.entries(this.infinityParts)){
    this.draw(mesh,actorModel,colors[name]??primary,vp,{roughness:.3,metallic:.38});
