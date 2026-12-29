@@ -3,10 +3,18 @@ const $=s=>document.querySelector(s);
 const canvas=$("#game"),status=$("#status"),hp=$("#player-hp"),enemyHp=$("#enemy-hp"),enemyName=$("#enemy-name"),combatTag=$("#combat-tag"),autoToggle=$("#auto-abilities"),exploreToggle=$("#auto-explore"),skill=$("#skill"),toast=$("#toast"),joystick=$("#joystick"),stick=$("#stick");
 const levelLabel=$("#level-label"),xpLabel=$("#xp-label"),xpFill=$("#xp-fill"),evolutionOpen=$("#evolution-open"),evolutionPanel=$("#evolution-panel"),evolutionClose=$("#evolution-close"),evolutionCurrent=$("#evolution-current");
 const renderer=new GameRenderer(canvas);
-const world={player:{x:0,z:0,hp:100},cameraYaw:0,cameraZoom:1,autoHeading:[0,1],attributeColor:[.88,.18,.08],attribute:"PYRUS",trees:[],enemies:[]};
+const palette={
+ PYRUS:{primary:[.88,.18,.08],secondary:[1,.78,.10]},
+ AQUOS:{primary:[.06,.40,.82],secondary:[.28,.88,1]},
+ VENTUS:{primary:[.12,.58,.24],secondary:[.58,1,.20]},
+ DARKUS:{primary:[.30,.16,.52],secondary:[.78,.30,.92]},
+ HAOS:{primary:[.88,.82,.62],secondary:[1,.96,.24]},
+ SUBTERRA:{primary:[.58,.34,.16],secondary:[.96,.68,.22]}
+};
+const world={player:{x:0,z:0,hp:100},cameraYaw:0,cameraZoom:1,autoHeading:[0,1],attributeColor:palette.PYRUS.primary,secondaryAttributeColor:palette.PYRUS.secondary,attribute:"PYRUS",trees:[],enemies:[]};
 for(let i=0;i<14;i++){const a=i*2.399,r=10+(i%5)*6;world.trees.push({x:Math.cos(a)*r,z:Math.sin(a)*r});}
-const palette={PYRUS:[.88,.18,.08],AQUOS:[.08,.48,.88],VENTUS:[.22,.72,.35],DARKUS:[.38,.22,.62],HAOS:[.94,.78,.22],SUBTERRA:[.64,.42,.20]};
-for(let i=0;i<7;i++){const a=i*2.399,r=9+(i%4)*4;world.enemies.push({id:i,x:Math.cos(a)*r,z:Math.sin(a)*r,hp:60,maxHp:60,alive:true,color:[.48,.24,.68],mode:i%3===0?"hunter":"territorial",cooldown:0,attack:0});}
+const enemyAttributes=["VENTUS","AQUOS","DARKUS","HAOS","SUBTERRA","PYRUS"];
+for(let i=0;i<7;i++){const a=i*2.399,r=9+(i%4)*4,attribute=enemyAttributes[i%enemyAttributes.length],colors=palette[attribute];world.enemies.push({id:i,x:Math.cos(a)*r,z:Math.sin(a)*r,hp:60,maxHp:60,alive:true,attribute,palette:colors,color:colors.primary,mode:i%3===0?"hunter":"territorial",cooldown:0,attack:0});}
 let activeEnemy=null,combat=false,autoAbilities=true,autoExplore=false,last=performance.now(),move={x:0,y:0},drag=null,routeIndex=0,manualOverride=0;
 let level=1,xp=0,selectedCard=0,playerDown=false,respawnTimer=0;
 const cards=[{name:"POWER",damage:22,cooldown:7},{name:"BURST",damage:30,cooldown:11},{name:"GUARD",damage:0,cooldown:14},{name:"SURGE",damage:42,cooldown:18}];
@@ -61,7 +69,7 @@ evolutionOpen.addEventListener("click",()=>{evolutionPanel.hidden=false;});
 evolutionClose.addEventListener("click",()=>{evolutionPanel.hidden=true;});
 evolutionPanel.addEventListener("click",e=>{if(e.target===evolutionPanel)evolutionPanel.hidden=true;});
 updateProgress();updateCardUI();
-$("#attribute").addEventListener("change",e=>{world.attribute=e.target.value;world.attributeColor=palette[e.target.value];setToast(e.target.value+" attribute selected");});
+$("#attribute").addEventListener("change",e=>{world.attribute=e.target.value;world.attributeColor=palette[e.target.value].primary;world.secondaryAttributeColor=palette[e.target.value].secondary;setToast(e.target.value+" attribute selected");});
 const zoomControl=$("#zoom");if(zoomControl)zoomControl.addEventListener("input",e=>{document.documentElement.style.setProperty("--zoom",e.target.value);});
 new ResizeObserver(()=>renderer.resize()).observe(canvas);
 window.addEventListener("error",e=>{status.textContent="ERROR: "+e.message;});
