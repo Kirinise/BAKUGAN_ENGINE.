@@ -109,6 +109,24 @@ function rootData(){
  }}
  return {p,n};
 }
+function infinityPartColors(primary,secondary){
+ return {
+  inside_hinge:[.13,.14,.16],neck:secondary,left_foot:primary,right_foot:primary,
+  left_wing:secondary,right_wing:secondary,right_head:secondary,left_head:secondary,
+  right_body:primary,left_body:primary,horn:secondary
+ };
+}
+function drawInfinityAssembly(renderer,parts,bounds,x,z,primary,secondary,vp,scaleFactor=1){
+ const fit=bounds,scale=fit.scale*scaleFactor,center=fit.center;
+ const partModel=new Float32Array([
+  scale,0,0,0, 0,scale,0,0, 0,0,scale,0,
+  x-center[0]*scale,.49-center[1]*scale,z-center[2]*scale,1
+ ]);
+ const colors=infinityPartColors(primary,secondary);
+ for(const [name,mesh] of Object.entries(parts)){
+  renderer.draw(mesh,partModel,colors[name]??primary,vp,{roughness:.3,metallic:.38});
+ }
+}
 function clampWorld(v,a,b){return Math.max(a,Math.min(b,v));}
 function worldTreeSeeds(){const trees=[];for(let i=0;i<14;i++){const a=i*2.399,r=10+(i%5)*6;trees.push({x:Math.cos(a)*r,z:Math.sin(a)*r});}return trees;}
 function rand(seed){let x=seed|0;return ()=>{x=(x*1664525+1013904223)|0;return (x>>>0)/4294967296;};}
@@ -188,12 +206,8 @@ export class GameRenderer{
  // During exploration the player remains a closed, rolling Bakugan ball.
  if(world.combat&&this.infinityParts&&this.infinityBounds){
   const primary=world.attributeColor??[.88,.18,.08];
-  const secondary=world.secondaryAttributeColor??primary;
-  const colors={
-   inside_hinge:[.16,.16,.18],neck:secondary,left_foot:primary,right_foot:primary,
-   left_wing:secondary,right_wing:secondary,right_head:secondary,left_head:secondary,
-   right_body:primary,left_body:primary,horn:secondary
-  };
+  const secondary=world.secondaryAttributeColor??[1,.72,.12];
+  const colors=infinityPartColors(primary,secondary);
   // STL vertices are kept exactly as supplied. No guessed hinge pivots are applied:
   // the battle pose uses the source assembly's authored open-form coordinates.
   const elapsed=world.combatFormTime??0,openEase=1-Math.pow(1-clamp01(elapsed/.48),3);
@@ -219,6 +233,14 @@ export class GameRenderer{
   this.draw(this.ballCapBottom,ball,[.24,.045,.025],vp,{roughness:.34,metallic:.38});
   this.draw(this.ballRidge,ball,[.96,.52,.10],vp,{roughness:.22,metallic:.58});
  }
- for(const e of world.enemies){if(!e.alive)continue;this.draw(this.sphere,model(e.x,.38,e.z,.40,.40,.40),e.color,vp);}
+ for(const e of world.enemies){
+  if(!e.alive)continue;
+  if(this.infinityParts&&this.infinityBounds){
+   const palette=e.palette??{primary:e.color,secondary:[1,.78,.18]};
+   drawInfinityAssembly(this,this.infinityParts,this.infinityBounds,e.x,e.z,palette.primary,palette.secondary,vp,.68);
+  }else{
+   this.draw(this.sphere,model(e.x,.38,e.z,.40,.40,.40),e.color,vp);
+  }
+ }
  gl.bindVertexArray(null);}
 }
