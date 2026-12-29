@@ -4,7 +4,7 @@ const canvas=$("#game"),status=$("#status"),hp=$("#player-hp"),enemyHp=$("#enemy
 const levelLabel=$("#level-label"),xpLabel=$("#xp-label"),xpFill=$("#xp-fill"),evolutionOpen=$("#evolution-open"),evolutionPanel=$("#evolution-panel"),evolutionClose=$("#evolution-close"),evolutionCurrent=$("#evolution-current");
 const garage=$("#bakugan-select-panel"),garageOpen=$("#bakugan-select-open"),garageClose=$("#bakugan-select-close"),speciesSelect=$("#player-bakugan-select"),previewBall=$("#preview-ball"),previewOpen=$("#preview-open"),previewLabel=$("#garage-preview-label"),confirmBakugan=$("#confirm-bakugan");
 let chosenSpecies="Infinity Dragonoid",previewForm="ball";
-function updateGarage(){speciesSelect.value=chosenSpecies;previewBall.classList.toggle("active",previewForm==="ball");previewOpen.classList.toggle("active",previewForm==="open");previewLabel.textContent="Previewing "+chosenSpecies+" · "+(previewForm==="ball"?"Ball Form":"Open Form");world.playerSpecies=chosenSpecies;world.previewForm=previewForm;}
+function updateGarage(){speciesSelect.value=chosenSpecies;previewBall.classList.toggle("active",previewForm==="ball");previewOpen.classList.toggle("active",previewForm==="open");previewLabel.textContent="Previewing "+chosenSpecies+" · "+(previewForm==="ball"?"Ball Form":"Open Form");world.playerSpecies=chosenSpecies;world.previewForm=previewForm;world.formOpen=previewForm==="open"?1:0;formOpen=world.formOpen;}
 garageOpen.addEventListener("click",()=>{updateGarage();garage.hidden=false;});
 garageClose.addEventListener("click",()=>{garage.hidden=true;});
 garage.addEventListener("click",e=>{if(e.target===garage)garage.hidden=true;});
