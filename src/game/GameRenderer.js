@@ -2,8 +2,27 @@ const VS=`#version 300 es
 in vec3 aPosition; in vec3 aNormal; uniform mat4 uMvp; uniform mat4 uModel; out vec3 vNormal; out vec3 vWorld;
 void main(){vec4 w=uModel*vec4(aPosition,1.0);vWorld=w.xyz;vNormal=mat3(uModel)*aNormal;gl_Position=uMvp*vec4(aPosition,1.0);}`;
 const FS=`#version 300 es
-precision highp float; in vec3 vNormal; in vec3 vWorld; uniform vec3 uColor; uniform vec3 uLight; uniform float uRoughness; uniform float uMetallic; uniform float uAlpha; out vec4 outColor;
-void main(){vec3 n=normalize(vNormal),l=normalize(uLight),v=normalize(vec3(0.0,5.0,7.0)-vWorld);float d=max(dot(n,l),0.0);float ndv=max(dot(n,v),0.0);float gloss=mix(96.0,5.0,clamp(uRoughness,0.0,1.0));float s=pow(max(dot(reflect(-l,n),v),0.0),gloss);float rim=pow(1.0-ndv,2.0)*.10;vec3 f0=mix(vec3(.04),uColor,clamp(uMetallic,0.0,1.0));vec3 diffuse=uColor*(1.0-clamp(uMetallic,0.0,1.0))*(.48+.52*d);vec3 specular=f0*(s*.28);outColor=vec4(diffuse+specular+vec3(rim),uAlpha);}`;
+precision highp float; in vec3 vNormal; in vec3 vWorld; uniform vec3 uColor; uniform vec3 uLight; uniform vec3 uCamera; uniform vec3 uFogColor; uniform float uRoughness; uniform float uMetallic; uniform float uAlpha; out vec4 outColor;
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+void main(){
+ vec3 n=normalize(vNormal),l=normalize(uLight),v=normalize(uCamera-vWorld);
+ float ndl=max(dot(n,l),0.0);
+ float toon=ndl>.72?1.0:ndl>.34?.78:.58;
+ float ndv=max(dot(n,v),0.0);
+ float gloss=mix(72.0,7.0,clamp(uRoughness,0.0,1.0));
+ float spec=pow(max(dot(reflect(-l,n),v),0.0),gloss);
+ float rim=pow(1.0-ndv,2.4)*.20;
+ float metal=clamp(uMetallic,0.0,1.0);
+ vec3 base=uColor*toon;
+ float grain=hash(floor(vWorld.xz*1.7))*.035;
+ if(vWorld.y<.08){float patch=hash(floor(vWorld.xz*.42));base*=.91+patch*.16;base+=vec3(0.0,grain,0.0);}
+ vec3 f0=mix(vec3(.045),uColor,metal);
+ vec3 color=base*(1.0-metal)+f0*(spec*.32)+vec3(rim);
+ float dist=length(uCamera-vWorld);
+ float fog=smoothstep(34.0,82.0,dist);
+ color=mix(color,uFogColor,fog);
+ outColor=vec4(color,uAlpha);
+}`;
 function makeShader(gl,t,s){const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(x));return x;}
 function makeProgram(gl){const p=gl.createProgram(),v=makeShader(gl,gl.VERTEX_SHADER,VS),f=makeShader(gl,gl.FRAGMENT_SHADER,FS);gl.attachShader(p,v);gl.attachShader(p,f);gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return p;}
 function matMul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o;}
@@ -41,7 +60,7 @@ function rootData(){
 }
 function rand(seed){let x=seed|0;return ()=>{x=(x*1664525+1013904223)|0;return (x>>>0)/4294967296;};}
 export class GameRenderer{
- constructor(canvas){this.canvas=canvas;const gl=this.gl=canvas.getContext("webgl2",{alpha:false,antialias:true});if(!gl)throw Error("WebGL 2 is unavailable on this browser.");this.program=makeProgram(gl);gl.useProgram(this.program);this.loc={mvp:gl.getUniformLocation(this.program,"uMvp"),model:gl.getUniformLocation(this.program,"uModel"),color:gl.getUniformLocation(this.program,"uColor"),light:gl.getUniformLocation(this.program,"uLight"),roughness:gl.getUniformLocation(this.program,"uRoughness"),metallic:gl.getUniformLocation(this.program,"uMetallic"),alpha:gl.getUniformLocation(this.program,"uAlpha")};this.sphere=this.upload(...sphereData());const q=planeData();this.plane=this.upload(q.p,q.n);const lf=leafData();this.leaf=this.upload(lf.p,lf.n);const rt=rootData();this.root=this.upload(rt.p,rt.n);const bush=bushData();this.bush=this.upload(bush.p,bush.n);
+ constructor(canvas){this.canvas=canvas;const gl=this.gl=canvas.getContext("webgl2",{alpha:false,antialias:true});if(!gl)throw Error("WebGL 2 is unavailable on this browser.");this.program=makeProgram(gl);gl.useProgram(this.program);this.loc={mvp:gl.getUniformLocation(this.program,"uMvp"),model:gl.getUniformLocation(this.program,"uModel"),color:gl.getUniformLocation(this.program,"uColor"),light:gl.getUniformLocation(this.program,"uLight"),camera:gl.getUniformLocation(this.program,"uCamera"),fog:gl.getUniformLocation(this.program,"uFogColor"),roughness:gl.getUniformLocation(this.program,"uRoughness"),metallic:gl.getUniformLocation(this.program,"uMetallic"),alpha:gl.getUniformLocation(this.program,"uAlpha")};this.sphere=this.upload(...sphereData());const q=planeData();this.plane=this.upload(q.p,q.n);const lf=leafData();this.leaf=this.upload(lf.p,lf.n);const rt=rootData();this.root=this.upload(rt.p,rt.n);const bush=bushData();this.bush=this.upload(bush.p,bush.n);
  // Green Valley is scaled as a world for hand-sized Bakugan: tall trees, boulders and dense ground cover.
  const r=rand(7319);this.grass=[];this.rocks=[];this.bushes=[];
  for(let i=0;i<230;i++){this.grass.push({x:(r()-.5)*88,z:(r()-.5)*88,scale:.9+r()*1.35,phase:r()*6.28});}
@@ -51,7 +70,7 @@ export class GameRenderer{
  upload(p,n){const gl=this.gl,vao=gl.createVertexArray();gl.bindVertexArray(vao);for(const [data,name] of [[p,"aPosition"],[n,"aNormal"]]){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);const a=gl.getAttribLocation(this.program,name);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,0,0);}gl.bindVertexArray(null);return {vao,count:p.length/3};}
  resize(){const gl=this.gl,d=Math.min(devicePixelRatio||1,1.5),w=Math.max(1,Math.floor(this.canvas.clientWidth*d)),h=Math.max(1,Math.floor(this.canvas.clientHeight*d));this.canvas.width=w;this.canvas.height=h;gl.viewport(0,0,w,h);this.proj=perspective(Math.PI/3,w/h,.1,180);}
  draw(mesh,mdl,color,vp,material={}){const gl=this.gl;gl.uniformMatrix4fv(this.loc.mvp,false,matMul(vp,mdl));gl.uniformMatrix4fv(this.loc.model,false,mdl);gl.uniform3f(this.loc.color,...color);gl.uniform1f(this.loc.roughness,material.roughness??.82);gl.uniform1f(this.loc.metallic,material.metallic??0);gl.uniform1f(this.loc.alpha,material.alpha??1);gl.bindVertexArray(mesh.vao);gl.drawArrays(gl.TRIANGLES,0,mesh.count);}
- render(world){const gl=this.gl;gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(this.program);gl.uniform3f(this.loc.light,-.35,.85,.4);const p=world.player,yaw=world.cameraYaw;const back=[Math.sin(yaw),Math.cos(yaw)],eye=[p.x-back[0]*8,5.2,p.z-back[1]*8],center=[p.x,0.2,p.z+back[1]*1.8],vp=matMul(this.proj,lookAt(eye,center,[0,1,0]));this.draw(this.plane,model(0,-.08,0,90,1,90),[.22,.39,.25],vp);
+ render(world){const gl=this.gl;gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(this.program);gl.uniform3f(this.loc.light,-.35,.85,.4);const p=world.player,yaw=world.cameraYaw;const back=[Math.sin(yaw),Math.cos(yaw)],eye=[p.x-back[0]*8,5.2,p.z-back[1]*8],center=[p.x,0.2,p.z+back[1]*1.8],vp=matMul(this.proj,lookAt(eye,center,[0,1,0]));gl.uniform3f(this.loc.camera,eye[0],eye[1],eye[2]);gl.uniform3f(this.loc.fog,.53,.72,.78);this.draw(this.plane,model(0,-.08,0,90,1,90),[.22,.39,.25],vp);
  // Giant forest trees: broad trunks, spreading buttress roots and high-poly crowns.
  for(const t of world.trees){const h=21+(Math.abs(t.x*7+t.z*3)%8),tr=1.65+(Math.abs(t.x+t.z)%0.75),c=6.5+(Math.abs(t.x-t.z)%2.2);
    this.draw(this.sphere,model(t.x,h*.49,t.z,tr,h*.52,tr),[.25,.135,.075],vp);
