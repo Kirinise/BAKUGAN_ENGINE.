@@ -1,7 +1,8 @@
-name: Deploy Infinity Dragonoid preview
+name: Deploy BAKUGAN ENGINE
 on:
   push:
     branches:
+      - main
       - preview/infinity-dragonoid
   workflow_dispatch:
 permissions:
