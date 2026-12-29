@@ -19,7 +19,9 @@ let activeEnemy=null,combat=false,autoAbilities=true,autoExplore=false,last=perf
 let level=1,xp=0,selectedCard=0,playerDown=false,respawnTimer=0;
 const cards=[{name:"POWER",damage:22,cooldown:7},{name:"BURST",damage:30,cooldown:11},{name:"GUARD",damage:0,cooldown:14},{name:"SURGE",damage:42,cooldown:18}];
 const cardCooldowns=[0,0,0,0];
-const exploreRoute=[[-22,-18],[0,-28],[24,-18],[30,4],[18,25],[-5,29],[-28,14],[-30,-5]];
+// A broad scenic loop through Green Valley. The renderer clears a corridor around it.
+const exploreRoute=[[-36,-31],[-24,-34],[-10,-33],[5,-32],[20,-29],[32,-20],[34,-6],[29,9],[20,23],[7,32],[-8,33],[-23,27],[-33,15],[-34,0],[-27,-14],[-14,-21],[0,-20],[13,-14],[24,-7],[20,4],[8,12],[-7,12],[-19,5],[-20,-8],[-10,-14],[0,-8]];
+world.travelPath=exploreRoute;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function setToast(s){toast.textContent=s;toast.classList.add("show");clearTimeout(setToast.timer);setToast.timer=setTimeout(()=>toast.classList.remove("show"),1500);}
 function nearest(){let best=null,d=Infinity;for(const e of world.enemies){if(!e.alive)continue;const q=Math.hypot(e.x-world.player.x,e.z-world.player.z);if(q<d){best=e;d=q;}}return {enemy:best,distance:d};}
@@ -33,13 +35,11 @@ function activateCard(index,e){if(cardCooldowns[index]>0)return false;const card
 function updateCardUI(){document.querySelectorAll(".card-slot").forEach((el,i)=>{const left=cardCooldowns[i];el.querySelector("small").textContent=left>0?left.toFixed(1)+"s":"READY";el.classList.toggle("selected",i===selectedCard);});}
 function endCombat(){combat=false;world.combat=false;world.combatFormStarted=0;activeEnemy=null;combatTag.textContent="EXPLORATION";combatTag.classList.remove("active");enemyHp.style.width="0%";setToast("Encounter cleared · +EXP");}
 function update(dt){const p=world.player;if(playerDown){respawnTimer-=dt;if(respawnTimer<=0){playerDown=false;p.hp=100;setToast("BAKUGAN RECOVERED · RESUME EXPLORATION");}else{hp.style.width="0%";status.textContent="RECOVERING · "+respawnTimer.toFixed(1)+"s";skill.disabled=true;return;}}const forward=[Math.sin(world.cameraYaw),Math.cos(world.cameraYaw)],right=[Math.cos(world.cameraYaw),-Math.sin(world.cameraYaw)];let vx=right[0]*move.x+forward[0]*move.y,vz=right[1]*move.x+forward[1]*move.y;const manualLength=Math.hypot(vx,vz);if(manualLength>.12)manualOverride=.7;else manualOverride=Math.max(0,manualOverride-dt);if(autoExplore&&manualOverride<=0&&manualLength<.12){
- // AUTO EXPLORE actively searches for the nearest living enemy; patrol the route only when none remain.
- const hunt=world.enemies.filter(e=>e.alive).map(e=>({enemy:e,distance:Math.hypot(e.x-p.x,e.z-p.z)})).sort((a,b)=>a.distance-b.distance)[0];
+ // AUTO EXPLORE follows the marked, obstacle-cleared travel trail.
  let target,arrivalRadius;
- if(hunt){target=[hunt.enemy.x,hunt.enemy.z];arrivalRadius=hunt.enemy.mode==="hunter"?2.35:1.85;}
- else{target=exploreRoute[routeIndex];arrivalRadius=2.2;}
+ target=exploreRoute[routeIndex];arrivalRadius=2.0;
  let dx=target[0]-p.x,dz=target[1]-p.z,d=Math.hypot(dx,dz);
- if(!hunt&&d<arrivalRadius){routeIndex=(routeIndex+1)%exploreRoute.length;target=exploreRoute[routeIndex];dx=target[0]-p.x;dz=target[1]-p.z;d=Math.hypot(dx,dz);}
+ if(d<arrivalRadius){routeIndex=(routeIndex+1)%exploreRoute.length;target=exploreRoute[routeIndex];dx=target[0]-p.x;dz=target[1]-p.z;d=Math.hypot(dx,dz);}
  if(d>arrivalRadius){const desiredX=dx/d,desiredZ=dz/d;const heading=world.autoHeading??[Math.sin(world.cameraYaw),Math.cos(world.cameraYaw)];const currentAngle=Math.atan2(heading[0],heading[1]);const desiredAngle=Math.atan2(desiredX,desiredZ);let delta=Math.atan2(Math.sin(desiredAngle-currentAngle),Math.cos(desiredAngle-currentAngle));delta=clamp(delta,-1.65*dt,1.65*dt);const angle=currentAngle+delta;world.autoHeading=[Math.sin(angle),Math.cos(angle)];vx=world.autoHeading[0];vz=world.autoHeading[1];world.cameraYaw=angle;}
 }const len=Math.hypot(vx,vz);if(len>1){vx/=len;vz/=len;}const previousX=p.x,previousZ=p.z;renderer.movePlayer(world,vx*5.2*dt,vz*5.2*dt);
  // A Bakugan ball rolls by the distance travelled: one full circumference equals one full revolution.
@@ -53,7 +53,7 @@ function update(dt){const p=world.player;if(playerDown){respawnTimer-=dt;if(resp
  if(combat&&activeEnemy){const e=activeEnemy;if(!e.alive||Math.hypot(e.x-p.x,e.z-p.z)>18){endCombat();return;}const d=Math.hypot(e.x-p.x,e.z-p.z);if(d>1.35){e.x+=(p.x-e.x)/d*1.9*dt;e.z+=(p.z-e.z)/d*1.9*dt;}else{e.attack-=dt;if(e.attack<=0){p.hp=Math.max(0,p.hp-5);e.attack=1.6;}}e.cooldown-=dt;if(d<2.5&&e.cooldown<=0){e.hp=Math.max(0,e.hp-9);e.cooldown=.85;}if(autoAbilities&&d<3.2){if(p.hp<=55&&cardCooldowns[2]<=0)activateCard(2,e);else{const ready=cardCooldowns.findIndex((v,i)=>v<=0&&i!==2);if(ready>=0)activateCard(ready,e);}}if(e.hp<=0){defeatEnemy(e);}}
  if(p.hp<=0&&!playerDown){p.hp=0;playerDown=true;respawnTimer=3;endCombat();setToast("BAKUGAN DOWN · RECOVERING");}
  for(let i=0;i<cardCooldowns.length;i++)cardCooldowns[i]=Math.max(0,cardCooldowns[i]-dt);
- hp.style.width=p.hp+"%";if(combat&&activeEnemy)enemyHp.style.width=(activeEnemy.hp/activeEnemy.maxHp*100)+"%";world.combatFormTime=combat?Math.max(0,(performance.now()-world.combatFormStarted)/1000):0;status.textContent=combat?"COMBAT · FREE MOVEMENT":autoExplore?(world.enemies.some(e=>e.alive)?"SEARCHING FOR ENEMIES":"PATROLLING GREEN VALLEY"):"EXPLORING GREEN VALLEY";skill.textContent=cardCooldowns[selectedCard]>0?cards[selectedCard].name+" · "+cardCooldowns[selectedCard].toFixed(1)+"s":cards[selectedCard].name+" READY";skill.disabled=cardCooldowns[selectedCard]>0;updateCardUI();
+ hp.style.width=p.hp+"%";if(combat&&activeEnemy)enemyHp.style.width=(activeEnemy.hp/activeEnemy.maxHp*100)+"%";world.combatFormTime=combat?Math.max(0,(performance.now()-world.combatFormStarted)/1000):0;status.textContent=combat?"COMBAT · FREE MOVEMENT":autoExplore?("FOLLOWING GREEN VALLEY TRAIL"):"EXPLORING GREEN VALLEY";skill.textContent=cardCooldowns[selectedCard]>0?cards[selectedCard].name+" · "+cardCooldowns[selectedCard].toFixed(1)+"s":cards[selectedCard].name+" READY";skill.disabled=cardCooldowns[selectedCard]>0;updateCardUI();
 }
 let renderFailed=false;
 function frame(now){if(renderFailed)return;try{const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);renderer.render(world);requestAnimationFrame(frame);}catch(error){renderFailed=true;status.textContent="RENDER ERROR";console.error("BAKUGAN ENGINE render failure",error);let panel=document.querySelector("#startup-error");if(!panel){panel=document.createElement("section");panel.id="startup-error";panel.style.cssText="position:absolute;z-index:30;left:14px;right:14px;top:42%;padding:16px;background:#101a22;color:white;border:2px solid #e66a56;border-radius:12px;font:14px/1.5 system-ui;overflow-wrap:anywhere";canvas.parentElement.append(panel);}panel.textContent="RENDER ERROR: "+(error?.message||String(error));}}
