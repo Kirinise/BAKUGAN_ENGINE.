@@ -30,7 +30,8 @@ function infinityPartModel(x,y,z,scale,joint){
 
 function perspective(fovy,aspect,n,f){const q=1/Math.tan(fovy/2),nf=1/(n-f);return new Float32Array([q/aspect,0,0,0,0,q,0,0,0,0,(f+n)*nf,-1,0,0,2*f*n*nf,0]);}
 function lookAt(eye,center,up){const norm=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l)},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],sub=(a,b)=>a.map((x,i)=>x-b[i]);const z=norm(sub(eye,center)),x=norm(cross(up,z)),y=cross(z,x);return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-x.reduce((s,v,i)=>s+v*eye[i],0),-y.reduce((s,v,i)=>s+v*eye[i],0),-z.reduce((s,v,i)=>s+v*eye[i],0),1]);}
-function clamp01(v){return Math.max(0,Math.min(1,v));}\nfunction model(x,y,z,sx,sy,sz){return new Float32Array([sx,0,0,0,0,sy,0,0,0,0,sz,0,x,y,z,1]);}
+function clamp01(v){return Math.max(0,Math.min(1,v));}
+function model(x,y,z,sx,sy,sz){return new Float32Array([sx,0,0,0,0,sy,0,0,0,0,sz,0,x,y,z,1]);}
 function rollingModel(x,y,z,r,axisX,axisZ,angle){
  // Rodrigues rotation about the horizontal axis perpendicular to the travel direction.
  const len=Math.hypot(axisX,axisZ)||1,ax=axisX/len,az=axisZ/len,c=Math.cos(angle),sn=Math.sin(angle),t=1-c;
