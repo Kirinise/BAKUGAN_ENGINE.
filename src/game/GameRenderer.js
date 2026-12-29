@@ -136,7 +136,7 @@ export class GameRenderer{
  for(let i=0;i<52;i++){this.rocks.push({x:(r()-.5)*84,z:(r()-.5)*84,sx:.55+r()*1.25,sy:.35+r()*.8,sz:.55+r()*1.2,rot:r()*6.28});}
  // Collision circles use the same positions and dimensions as the rendered obstacles.
  this.collisionObstacles=[];
- for(const t of worldTreeSeeds())this.collisionObstacles.push({x:t.x,z:t.z,r:1.65+(Math.abs(t.x+t.z)%0.75)+.48});
+ for(const t of worldTreeSeeds())this.collisionObstacles.push({x:t.x,z:t.z,r:5.25});
  for(const q of this.rocks)this.collisionObstacles.push({x:q.x,z:q.z,r:Math.max(q.sx,q.sz)+.48});
  for(const b of this.bushes)this.collisionObstacles.push({x:b.x,z:b.z,r:b.s*.88+.48});
  gl.enable(gl.DEPTH_TEST);gl.clearColor(.40,.66,.78,1);this.resize();}
@@ -196,8 +196,8 @@ export class GameRenderer{
   }
  }else{
   const ballRadius=.48,roll=world.player.roll??0,axis=world.player.rollAxis??[1,0],ball=rollingModel(p.x,ballRadius,p.z,ballRadius,axis[0],axis[1],roll);
-  const coreColor=(world.attributeColor??[.88,.18,.08]).map(v=>Math.max(.10,v*.42));
-  this.draw(this.sphere,ball,coreColor,vp,{roughness:.38,metallic:.42});
+  const coreColor=(world.attributeColor??[.88,.18,.08]).map(v=>Math.max(.30,v*.78));
+  this.draw(this.sphere,ball,coreColor,vp,{roughness:.32,metallic:.28});
   const panelColors=world.attribute==="PYRUS"?[[.92,.12,.035],[1,.24,.055],[.78,.055,.025],[1,.34,.08]]:[[...world.attributeColor],[...world.attributeColor.map(v=>Math.min(1,v*1.12))],[...world.attributeColor.map(v=>v*.82)],[...world.attributeColor]];
   this.ballPanels.forEach((mesh,i)=>this.draw(mesh,ball,i===0?[1,.48,.08]:panelColors[i%panelColors.length],vp,{roughness:.26,metallic:.34}));
   // A single raised gold index on the shell makes the rolling rotation visibly readable.
