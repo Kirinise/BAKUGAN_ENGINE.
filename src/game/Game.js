@@ -26,7 +26,8 @@ function nearest(){let best=null,d=Infinity;for(const e of world.enemies){if(!e.
 function startCombat(e){if(combat)return;combat=true;world.combat=true;world.combatFormStarted=performance.now();activeEnemy=e;combatTag.textContent="AUTO COMBAT";combatTag.classList.add("active");enemyName.textContent=e.mode==="hunter"?"HUNTER BAKUGAN":"TERRITORIAL BAKUGAN";setToast("Enemy encounter!");}
 function xpNeeded(){return 100+level*25;}
 function updateProgress(){levelLabel.textContent="LV "+level;xpLabel.textContent=xp+" / "+xpNeeded()+" XP";xpFill.style.width=(xp/xpNeeded()*100)+"%";evolutionCurrent.textContent="CURRENT FORM · "+(level<60?"BASE BAKUGAN":level<120?"EVOLUTION 1":"EVOLUTION 2");}
-function awardXp(amount){xp+=amount;while(level<180&&xp>=xpNeeded()){xp-=xpNeeded();level++;setToast(level===60||level===120?"Evolution milestone reached!":"LEVEL UP · LEVEL "+level);}updateProgress();}
+const TEMP_XP_MULTIPLIER=1000; // Temporary evolution-testing boost; restore to 1 after testing.
+function awardXp(amount){xp+=amount*TEMP_XP_MULTIPLIER;while(level<180&&xp>=xpNeeded()){xp-=xpNeeded();level++;setToast(level===60||level===120?"Evolution milestone reached!":"LEVEL UP · LEVEL "+level);}updateProgress();}
 function defeatEnemy(e){if(!e.alive)return;e.alive=false;awardXp(35);if(activeEnemy===e)endCombat();}
 function activateCard(index,e){if(cardCooldowns[index]>0)return false;const card=cards[index];if(index===2){world.player.hp=Math.min(100,world.player.hp+18);setToast("GUARD card · HP restored");}else if(e&&e.alive){e.hp=Math.max(0,e.hp-card.damage);setToast(card.name+" card activated!");if(e.hp<=0)defeatEnemy(e);}else{return false;}cardCooldowns[index]=card.cooldown;return true;}
 function updateCardUI(){document.querySelectorAll(".card-slot").forEach((el,i)=>{const left=cardCooldowns[i];el.querySelector("small").textContent=left>0?left.toFixed(1)+"s":"READY";el.classList.toggle("selected",i===selectedCard);});}
