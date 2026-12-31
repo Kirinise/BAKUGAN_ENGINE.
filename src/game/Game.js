@@ -14,7 +14,9 @@ previewBall.addEventListener("click",()=>{previewForm="ball";updateGarage();});
 previewOpen.addEventListener("click",()=>{previewForm="open";updateGarage();});
 confirmBakugan.addEventListener("click",()=>{world.playerSpecies=chosenSpecies;world.formOpen=previewForm==="open"?1:0;formOpen=world.formOpen;garage.hidden=true;setToast(chosenSpecies+" selected");});
 const renderer=new GameRenderer(canvas);
-const previewCanvas=$("#garage-preview-canvas"),previewRenderer=previewCanvas?new GameRenderer(previewCanvas):null;\nconst startPreviewCanvas=$("#start-preview-canvas"),startPreviewRenderer=startPreviewCanvas?new GameRenderer(startPreviewCanvas):null;\nconst startPreviewBall=$("#start-preview-ball"),startPreviewOpen=$("#start-preview-open");
+const previewCanvas=$("#garage-preview-canvas"),previewRenderer=previewCanvas?new GameRenderer(previewCanvas):null;
+const startPreviewCanvas=$("#start-preview-canvas"),startPreviewRenderer=startPreviewCanvas?new GameRenderer(startPreviewCanvas):null;
+const startPreviewBall=$("#start-preview-ball"),startPreviewOpen=$("#start-preview-open");
 const palette={
  PYRUS:{primary:[.88,.18,.08],secondary:[1,.78,.10]},
  AQUOS:{primary:[.06,.40,.82],secondary:[.28,.88,1]},
@@ -101,7 +103,9 @@ function enterWorld(entry=null){
 enterCharacter.addEventListener("click",()=>{const entry=characterSlots[selectedSlot];if(entry){if(!selectedSavedCharacter)return;enterWorld(entry);}else{characterSlots[selectedSlot]={species:startSpecies.value,attribute:startAttribute.value,level:1,xp:0,map:"GREEN VALLEY"};persistSlots();enterWorld(characterSlots[selectedSlot]);renderCharacterSlots();}});
 deleteCharacter.addEventListener("click",()=>{if(!characterSlots[selectedSlot])return;if(!window.confirm("Permanently delete this character from this device?"))return;characterSlots[selectedSlot]=null;persistSlots();selectedSavedCharacter=false;slotStatus.textContent="Character deleted. The slot is now empty.";renderCharacterSlots();});
 startSpecies.addEventListener("change",()=>{selectedSavedCharacter=false;chosenSpecies=startSpecies.value;updateGarage();renderCharacterSlots();});
-startAttribute.addEventListener("change",()=>{selectedSavedCharacter=false;world.attribute=startAttribute.value;const colors=palette[world.attribute];world.attributeColor=colors.primary;world.secondaryAttributeColor=colors.secondary;updateGarage();renderCharacterSlots();});\nstartPreviewBall.addEventListener("click",()=>{previewForm="ball";updateGarage();startPreviewBall.classList.add("active");startPreviewOpen.classList.remove("active");});\nstartPreviewOpen.addEventListener("click",()=>{previewForm="open";updateGarage();startPreviewOpen.classList.add("active");startPreviewBall.classList.remove("active");});
+startAttribute.addEventListener("change",()=>{selectedSavedCharacter=false;world.attribute=startAttribute.value;const colors=palette[world.attribute];world.attributeColor=colors.primary;world.secondaryAttributeColor=colors.secondary;updateGarage();renderCharacterSlots();});
+startPreviewBall.addEventListener("click",()=>{previewForm="ball";updateGarage();startPreviewBall.classList.add("active");startPreviewOpen.classList.remove("active");});
+startPreviewOpen.addEventListener("click",()=>{previewForm="open";updateGarage();startPreviewOpen.classList.add("active");startPreviewBall.classList.remove("active");});
 renderCharacterSlots();selectCharacterSlot(0);
 function updateProgress(){levelLabel.textContent="LV "+level;xpLabel.textContent=xp+" / "+xpNeeded()+" XP";xpFill.style.width=(xp/xpNeeded()*100)+"%";const stage=currentEvolution(),next=nextEvolution();evolutionCurrent.textContent="CURRENT FORM · "+stage.short+(next?" · NEXT "+next.name+" AT LV "+next.level:" · FINAL EVOLUTION");}
 const TEMP_XP_MULTIPLIER=1000; // Temporary evolution-testing boost; restore to 1 after testing.
