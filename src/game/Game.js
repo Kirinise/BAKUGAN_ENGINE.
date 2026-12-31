@@ -27,22 +27,22 @@ const enemyAttributes=["VENTUS","AQUOS","DARKUS","HAOS","SUBTERRA","PYRUS"];
 let currentWave=0,waveSpawnTimer=0,nextEnemyId=0;
 function spawnWave(){
  currentWave++;
- const count=Math.min(3+Math.floor((currentWave-1)/2),6);
+ const count=Math.min(3+Math.floor((currentWave-1)/2),6);\n const enemyLevel=Math.max(1,level+(currentWave-1)*3),enemyHp=150+enemyLevel*2.2;
  const routeStart=(currentWave*7)%exploreRoute.length;
  for(let i=0;i<count;i++){
   const point=exploreRoute[(routeStart+i*Math.max(1,Math.floor(exploreRoute.length/count)))%exploreRoute.length];
   const attribute=enemyAttributes[(currentWave+i-1)%enemyAttributes.length],colors=palette[attribute];
   const species=currentWave===1?(i===0?"Tigrerra":i===1?"Blade Tigrerra":"Infinity Dragonoid"):"Infinity Dragonoid";
-  world.enemies.push({id:nextEnemyId++,x:point[0],z:point[1],hp:60+Math.floor((currentWave-1)/2)*10,maxHp:60+Math.floor((currentWave-1)/2)*10,alive:true,species,attribute,palette:colors,color:colors.primary,mode:i%3===0?"hunter":"territorial",cooldown:0,attack:0,wave:currentWave});
+  world.enemies.push({id:nextEnemyId++,x:point[0],z:point[1],level:enemyLevel,hp:enemyHp,maxHp:enemyHp,alive:true,species,attribute,palette:colors,color:colors.primary,mode:i%3===0?"hunter":"territorial",cooldown:0,attack:0,wave:currentWave});
  }
- setToast("WAVE "+currentWave+" · "+count+" ENEMIES APPROACHING");
+ setToast("WAVE "+currentWave+" · LV "+enemyLevel+" · "+count+" ENEMIES APPROACHING");
 }
 let activeEnemy=null,combat=false,autoAbilities=true,autoExplore=false,last=performance.now(),move={x:0,y:0},drag=null,routeIndex=0,manualOverride=0;
 let level=1,xp=0,selectedCard=0,playerDown=false,respawnTimer=0,playerAttackTimer=0,enemyAttackTimer=0,combatElapsed=0,formOpen=0;
-const cards=[{name:"POWER",damage:22,cooldown:7},{name:"BURST",damage:30,cooldown:11},{name:"GUARD",damage:0,cooldown:14},{name:"SURGE",damage:42,cooldown:18}];
+const cards=[{name:"POWER",damage:12,cooldown:7},{name:"BURST",damage:16,cooldown:11},{name:"GUARD",damage:0,cooldown:14},{name:"SURGE",damage:24,cooldown:18}];
 const cardCooldowns=[0,0,0,0];
 // A broad scenic loop through Green Valley. The renderer clears a corridor around it.
-const exploreRoute=[[-34,-18],[-30,-27],[-21,-33],[-9,-35],[5,-34],[18,-30],[29,-23],[35,-12],[36,1],[32,14],[25,25],[14,32],[1,35],[-13,34],[-26,29],[-34,20],[-37,8],[-35,-5],[-28,-15],[-17,-20],[-5,-21],[8,-18],[19,-12],[25,-2],[24,9],[17,17],[6,21],[-6,20],[-17,15],[-23,6],[-23,-5],[-17,-14],[-7,-17],[5,-15],[14,-9],[17,0],[13,9],[4,13],[-7,12],[-14,6],[-14,-3],[-8,-10],[1,-10],[8,-5],[9,3],[3,7],[-4,5],[-6,-2],[0,-6]];
+let exploreRoute=[[-34,-18],[-30,-27],[-21,-33],[-9,-35],[5,-34],[18,-30],[29,-23],[35,-12],[36,1],[32,14],[25,25],[14,32],[1,35],[-13,34],[-26,29],[-34,20],[-37,8],[-35,-5],[-28,-15],[-17,-20],[-5,-21],[8,-18],[19,-12],[25,-2],[24,9],[17,17],[6,21],[-6,20],[-17,15],[-23,6],[-23,-5],[-17,-14],[-7,-17],[5,-15],[14,-9],[17,0],[13,9],[4,13],[-7,12],[-14,6],[-14,-3],[-8,-10],[1,-10],[8,-5],[9,3],[3,7],[-4,5],[-6,-2],[0,-6]];
 world.travelPath=exploreRoute;
 updateGarage();
 spawnWave();
@@ -84,7 +84,7 @@ function awardXp(amount){
  updateProgress();
  if(unlocked.length){
   const names=unlocked.map(s=>s.name).join(" → ");
-  evolutionCurrent.textContent="EVOLUTION CONFIRMED · "+currentEvolution().short;
+  if(unlocked.some(s=>s.level===120)){\n   world.currentMap="VESTROIA";\n   exploreRoute=[[-34,-16],[-30,-27],[-20,-34],[-7,-36],[8,-33],[23,-27],[34,-16],[37,-2],[32,13],[22,27],[8,35],[-8,36],[-23,29],[-34,17],[-38,2],[-32,-12],[-20,-19],[-5,-20],[10,-16],[23,-6],[27,8],[18,20],[2,24],[-14,19],[-24,7],[-22,-7],[-10,-13],[4,-10],[12,0],[7,10],[-5,12],[-13,4],[-8,-5],[2,-4]];\n   world.travelPath=exploreRoute;routeIndex=0;\n   setToast("NEW WORLD · VESTROIA");\n  }\n  evolutionCurrent.textContent="EVOLUTION CONFIRMED · "+currentEvolution().short;
   evolutionPanel.hidden=false;
   setToast("EVOLUTION CONFIRMED · "+names);
   toast.classList.add("evolution-toast");
@@ -116,10 +116,10 @@ function update(dt){const p=world.player;if(!combat&&!playerDown&&world.enemies.
  ({enemy,distance}=nearest());
  if(!combat&&enemy&&hasClearLineOfSight(p.x,p.z,enemy.x,enemy.z)&&
    ((enemy.mode==="hunter"&&distance<2.8)||(enemy.mode==="territorial"&&distance<2.15)))startCombat(enemy);
- if(combat&&activeEnemy){const e=activeEnemy;if(!e.alive||Math.hypot(e.x-p.x,e.z-p.z)>18){endCombat();return;}const d=Math.hypot(e.x-p.x,e.z-p.z);/* Both Bakugans hold their combat positions. Enemy attacks are animated in place. */e.attack-=dt;if(d<3.4&&e.attack<=0){p.hp=Math.max(0,p.hp-5);e.attack=1.6;world.enemyAttackPulse=1;enemyAttackTimer=.52;}e.cooldown-=dt;if(d<2.5&&e.cooldown<=0){e.hp=Math.max(0,e.hp-9);e.cooldown=.85;}if(autoAbilities&&d<3.2){if(p.hp<=55&&cardCooldowns[2]<=0)activateCard(2,e);else{const ready=cardCooldowns.findIndex((v,i)=>v<=0&&i!==2);if(ready>=0)activateCard(ready,e);}}if(e.hp<=0){defeatEnemy(e);}}
+ if(combat&&activeEnemy){const e=activeEnemy;if(!e.alive||Math.hypot(e.x-p.x,e.z-p.z)>18){endCombat();return;}const d=Math.hypot(e.x-p.x,e.z-p.z);/* Both Bakugans hold their combat positions. Enemy attacks are animated in place. */e.attack-=dt;if(d<3.4&&e.attack<=0){p.hp=Math.max(0,p.hp-(5+Math.floor((e.level??level)/30)));e.attack=2.0;world.enemyAttackPulse=1;enemyAttackTimer=.52;}e.cooldown-=dt;if(d<2.5&&e.cooldown<=0){e.hp=Math.max(0,e.hp-5);e.cooldown=1.25;}if(autoAbilities&&d<3.2){if(p.hp<=55&&cardCooldowns[2]<=0)activateCard(2,e);else{const ready=cardCooldowns.findIndex((v,i)=>v<=0&&i!==2);if(ready>=0)activateCard(ready,e);}}if(e.hp<=0){defeatEnemy(e);}}
  if(p.hp<=0&&!playerDown){p.hp=0;playerDown=true;respawnTimer=3;endCombat();setToast("BAKUGAN DOWN · RECOVERING");}
  for(let i=0;i<cardCooldowns.length;i++)cardCooldowns[i]=Math.max(0,cardCooldowns[i]-dt);
- hp.style.width=p.hp+"%";if(combat&&activeEnemy)enemyHp.style.width=(activeEnemy.hp/activeEnemy.maxHp*100)+"%";playerAttackTimer=Math.max(0,playerAttackTimer-dt);enemyAttackTimer=Math.max(0,enemyAttackTimer-dt);combatElapsed=combat?combatElapsed+dt:0;formOpen=clamp(formOpen+(combat?dt/0.85:-dt/0.75),0,1);world.formOpen=formOpen;world.combatElapsed=combatElapsed;world.playerAttackTimer=playerAttackTimer;world.enemyAttackTimer=enemyAttackTimer;world.combatFormTime=combat?Math.max(0,(performance.now()-world.combatFormStarted)/1000):0;status.textContent=combat?"COMBAT · ATTACK ANIMATIONS":autoExplore?("FOLLOWING GREEN VALLEY TRAIL"):"EXPLORING GREEN VALLEY";skill.textContent=cardCooldowns[selectedCard]>0?cards[selectedCard].name+" · "+cardCooldowns[selectedCard].toFixed(1)+"s":cards[selectedCard].name+" READY";skill.disabled=cardCooldowns[selectedCard]>0;updateCardUI();
+ hp.style.width=p.hp+"%";if(combat&&activeEnemy)enemyHp.style.width=(activeEnemy.hp/activeEnemy.maxHp*100)+"%";playerAttackTimer=Math.max(0,playerAttackTimer-dt);enemyAttackTimer=Math.max(0,enemyAttackTimer-dt);combatElapsed=combat?combatElapsed+dt:0;formOpen=clamp(formOpen+(combat?dt/0.85:-dt/0.75),0,1);world.formOpen=formOpen;world.combatElapsed=combatElapsed;world.playerAttackTimer=playerAttackTimer;world.enemyAttackTimer=enemyAttackTimer;world.combatFormTime=combat?Math.max(0,(performance.now()-world.combatFormStarted)/1000):0;status.textContent=combat?"COMBAT · ATTACK ANIMATIONS":autoExplore?("FOLLOWING "+(world.currentMap==="VESTROIA"?"VESTROIA":"GREEN VALLEY")+" TRAIL"):("EXPLORING "+(world.currentMap==="VESTROIA"?"VESTROIA":"GREEN VALLEY"));skill.textContent=cardCooldowns[selectedCard]>0?cards[selectedCard].name+" · "+cardCooldowns[selectedCard].toFixed(1)+"s":cards[selectedCard].name+" READY";skill.disabled=cardCooldowns[selectedCard]>0;updateCardUI();
 }
 let renderFailed=false;
 function frame(now){if(renderFailed)return;try{const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);renderer.render(world);requestAnimationFrame(frame);}catch(error){renderFailed=true;status.textContent="RENDER ERROR";console.error("BAKUGAN ENGINE render failure",error);let panel=document.querySelector("#startup-error");if(!panel){panel=document.createElement("section");panel.id="startup-error";panel.style.cssText="position:absolute;z-index:30;left:14px;right:14px;top:42%;padding:16px;background:#101a22;color:white;border:2px solid #e66a56;border-radius:12px;font:14px/1.5 system-ui;overflow-wrap:anywhere";canvas.parentElement.append(panel);}panel.textContent="RENDER ERROR: "+(error?.message||String(error));}}
