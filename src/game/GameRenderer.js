@@ -260,6 +260,13 @@ export class GameRenderer{
  upload(p,n){const gl=this.gl,vao=gl.createVertexArray();gl.bindVertexArray(vao);for(const [data,name] of [[p,"aPosition"],[n,"aNormal"]]){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);const a=gl.getAttribLocation(this.program,name);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,0,0);}gl.bindVertexArray(null);return {vao,count:p.length/3};}
  resize(){const d=Math.min(window.devicePixelRatio||1,1.5),w=Math.max(1,Math.floor(this.canvas.clientWidth*d)),h=Math.max(1,Math.floor(this.canvas.clientHeight*d));this.canvas.width=w;this.canvas.height=h;if(this.fallback){this.ctx.setTransform(d,0,0,d,0,0);return;}const gl=this.gl;gl.viewport(0,0,w,h);this.proj=perspective(Math.PI/3,w/h,.1,180);}
  draw(mesh,mdl,color,vp,material={}){const gl=this.gl;gl.uniformMatrix4fv(this.loc.mvp,false,matMul(vp,mdl));gl.uniformMatrix4fv(this.loc.model,false,mdl);gl.uniform3f(this.loc.color,...color);gl.uniform1f(this.loc.roughness,material.roughness??.82);gl.uniform1f(this.loc.metallic,material.metallic??0);gl.uniform1f(this.loc.alpha,material.alpha??1);gl.bindVertexArray(mesh.vao);gl.drawArrays(gl.TRIANGLES,0,mesh.count);}
+ drawClosedBakuganBall(x,z,primary,secondary,vp){
+  const ball=model(x,.49,z,.493,.493,.493);
+  this.ballPanels.forEach((mesh,i)=>this.draw(mesh,ball,i%2?secondary:primary,vp,{roughness:.26,metallic:.34}));
+  this.draw(this.ballCapTop,ball,secondary,vp,{roughness:.24,metallic:.32});
+  this.draw(this.ballCapBottom,ball,primary,vp,{roughness:.24,metallic:.32});
+  this.draw(this.ballRidge,ball,[.82,.58,.12],vp,{roughness:.25,metallic:.48});
+ }
  drawSeasonOneOpenForm(species,x,z,yaw,primary,secondary,vp,attack=0,scale=1){
   const c=Math.cos(yaw),s=Math.sin(yaw);
   const part=(lx,ly,lz,sx,sy,sz,color=primary,metal=.24)=>{
@@ -328,10 +335,10 @@ export class GameRenderer{
   const eye=[0,2.0,5.2],center=[0,.85,0],vp=matMul(perspective(Math.PI/4,w/Math.max(1,h),.1,50),lookAt(eye,center,[0,1,0]));gl.uniform3f(this.loc.camera,...eye);
   const primary=world.attributeColor??[.88,.18,.08],secondary=world.secondaryAttributeColor??[1,.78,.10],previewWorld={...world,player:{x:0,z:0},combat:true,activeEnemyId:"preview"};
   if(world.formOpen){
-   if(world.playerSpecies==="Tigrerra"||world.playerSpecies==="Blade Tigrerra"){const fake={id:"preview",species:world.playerSpecies,x:0,z:0,palette:{primary,secondary},attribute:world.attribute??"PYRUS"};this.drawTigrerraBakugan(fake,previewWorld,vp);}
-   else if(this.infinityParts&&this.infinityBounds){const actor=infinityActorMatrix(this.infinityBounds,0,0,0,0,1.05),colors=infinityPartColors(primary,secondary,world.attribute);for(const [name,mesh] of Object.entries(this.infinityParts))this.draw(mesh,actor,colors[name]??primary,vp,{roughness:.3,metallic:.38});}
-   else this.draw(this.sphere,model(0,.85,0,.62,.62,.62),[.25,.28,.32],vp);
-  }else{const ball=model(0,.72,0,.72,.72,.72);this.ballPanels.forEach((mesh,i)=>this.draw(mesh,ball,i%2?secondary:primary,vp,{roughness:.26,metallic:.34}));this.draw(this.ballCapTop,ball,secondary,vp,{roughness:.24,metallic:.32});this.draw(this.ballCapBottom,ball,primary,vp,{roughness:.24,metallic:.32});this.draw(this.ballRidge,ball,[.82,.58,.12],vp,{roughness:.25,metallic:.48});}
+  if(world.playerSpecies==="Infinity Dragonoid"&&this.infinityParts&&this.infinityBounds){const actor=infinityActorMatrix(this.infinityBounds,0,0,0,0,1.05),colors=infinityPartColors(primary,secondary,world.attribute);for(const [name,mesh] of Object.entries(this.infinityParts))this.draw(mesh,actor,colors[name]??primary,vp,{roughness:.3,metallic:.38});}
+  else if(world.playerSpecies==="Tigrerra"||world.playerSpecies==="Blade Tigrerra"){const fake={id:"preview",species:world.playerSpecies,x:0,z:0,palette:{primary,secondary},attribute:world.attribute??"PYRUS"};this.drawTigrerraBakugan(fake,previewWorld,vp);}
+  else this.drawSeasonOneOpenForm(world.playerSpecies,0,0,0,primary,secondary,vp,0,1.05);
+ }else this.drawClosedBakuganBall(0,0,primary,secondary,vp);
   gl.bindVertexArray(null);
  }
  render(world){if(this.fallback){this.renderFallback(world);return;}if(world.travelPath&&this.activePathRef!==world.travelPath){this.travelPathMesh=this.upload(...Object.values(pathStripData(world.travelPath,4.2)));this.activePathRef=world.travelPath;const path=world.travelPath;world.trees=world.trees.filter(t=>!nearTravelPath(t.x,t.z,path,5.8));this.rocks=this.rocks.filter(q=>!nearTravelPath(q.x,q.z,path,4.1));this.bushes=this.bushes.filter(b=>!nearTravelPath(b.x,b.z,path,3.8));// Rebuild collision data from the exact scenery that remains visible after clearing the path.
@@ -357,45 +364,24 @@ export class GameRenderer{
  for(const q of this.rocks){const dx=q.x-p.x,dz=q.z-p.z;if(dx*dx+dz*dz>52*52)continue;this.draw(this.sphere,model(q.x,q.sy*.78,q.z,q.sx,q.sy,q.sz),isVestroia?[.38,.42,.56]:[.37,.39,.36],vp);}
  // Closed Ball Form uses a stable spherical shell. The supplied STL assembly is an
  // Open Form source; its undocumented hinge pivots must NOT be guessed for closure.
- if(world.playerSpecies==="Tigrerra"||world.playerSpecies==="Blade Tigrerra"){
-  const fake={id:"player-preview",species:world.playerSpecies,x:p.x,z:p.z,palette:{primary:world.attributeColor??[.88,.18,.08],secondary:world.secondaryAttributeColor??[.82,.82,.72]},attribute:world.attribute??"PYRUS"};
-  if((world.formOpen??0)>.5)this.drawTigrerraBakugan(fake,{...world,combat:true,activeEnemyId:fake.id},vp);
-  else{
-   const ball=model(p.x,.49,p.z,.493,.493,.493);
-   this.ballPanels.forEach((mesh,i)=>this.draw(mesh,ball,i%2?[.82,.82,.72]:(world.attributeColor??[.88,.18,.08]),vp,{roughness:.26,metallic:.34}));
-   this.draw(this.ballCapTop,ball,world.secondaryAttributeColor??[.82,.82,.72],vp,{roughness:.24,metallic:.32});
-   this.draw(this.ballCapBottom,ball,world.attributeColor??[.88,.18,.08],vp,{roughness:.24,metallic:.32});
-   this.draw(this.ballRidge,ball,[.82,.58,.12],vp,{roughness:.25,metallic:.48});
-  }
- }else{
- const primary=world.attributeColor??[.88,.18,.08];
- const secondary=world.secondaryAttributeColor??[1,.72,.12];
+ const primary=world.attributeColor??[.88,.18,.08],secondary=world.secondaryAttributeColor??[.82,.82,.72];
  const form=clamp01(world.formOpen??(world.combat?1:0));
  const playerFacingYaw=world.activeEnemy?Math.atan2(world.activeEnemy.x-p.x,world.activeEnemy.z-p.z):world.cameraYaw;
- const attack=world.playerAttackTimer>0?Math.sin(clamp01(1-world.playerAttackTimer/.48)*Math.PI):0;
- if(form<.999){
-  const ball=model(p.x,.49,p.z,.493,.493,.493);
-  this.ballPanels.forEach((mesh,i)=>this.draw(mesh,ball,i%2?secondary:primary,vp,{roughness:.26,metallic:.34}));
-  this.draw(this.ballCapTop,ball,secondary,vp,{roughness:.24,metallic:.32});
-  this.draw(this.ballCapBottom,ball,primary,vp,{roughness:.24,metallic:.32});
-  this.draw(this.ballRidge,ball,[.82,.58,.12],vp,{roughness:.25,metallic:.48});
- }
- if(form>.08&&this.infinityParts&&this.infinityBounds){
-  // Scale-in is an explicit transition placeholder until verified CAD pivots are supplied.
-  const opening=clamp01((form-.08)/.92);
-  const actorModel=infinityActorMatrix(this.infinityBounds,p.x,p.z,playerFacingYaw,attack,.08+.92*opening);
-  const colors=infinityPartColors(primary,secondary,world.attribute);
-  for(const [name,mesh] of Object.entries(this.infinityParts)){
-   this.draw(mesh,actorModel,colors[name]??primary,vp,{roughness:.3,metallic:.38});
-  }
- }
-
+ if(world.playerSpecies==="Infinity Dragonoid"){
+  if(form<.999)this.drawClosedBakuganBall(p.x,p.z,primary,secondary,vp);
+  if(form>.08&&this.infinityParts&&this.infinityBounds){const attack=world.playerAttackTimer>0?Math.sin(clamp01(1-world.playerAttackTimer/.48)*Math.PI):0;const actorModel=infinityActorMatrix(this.infinityBounds,p.x,p.z,playerFacingYaw,attack,.08+.92*clamp01((form-.08)/.92));const colors=infinityPartColors(primary,secondary,world.attribute);for(const [name,mesh] of Object.entries(this.infinityParts))this.draw(mesh,actorModel,colors[name]??primary,vp,{roughness:.3,metallic:.38});}
+ }else if(world.playerSpecies==="Tigrerra"||world.playerSpecies==="Blade Tigrerra"){
+  if(form>.5){const fake={id:"player-preview",species:world.playerSpecies,x:p.x,z:p.z,palette:{primary,secondary},attribute:world.attribute??"PYRUS"};this.drawTigrerraBakugan(fake,{...world,combat:true,activeEnemyId:fake.id},vp);}
+  else this.drawClosedBakuganBall(p.x,p.z,primary,secondary,vp);
+ }else{
+  if(form<.999)this.drawClosedBakuganBall(p.x,p.z,primary,secondary,vp);
+  if(form>.08)this.drawSeasonOneOpenForm(world.playerSpecies,p.x,p.z,playerFacingYaw,primary,secondary,vp,world.playerAttackTimer>0?1:0,.90);
  }
  for(const e of world.enemies){
   if(!e.alive)continue;
   if(e.species==="Tigrerra"||e.species==="Blade Tigrerra"){
    this.drawTigrerraBakugan(e,world,vp);
-  }else if(world.combat&&world.activeEnemyId===e.id&&this.infinityParts&&this.infinityBounds){
+  }else if(e.species==="Infinity Dragonoid"&&world.combat&&world.activeEnemyId===e.id&&this.infinityParts&&this.infinityBounds){
    const palette=e.palette??{primary:e.color,secondary:[1,.78,.18]};
    const enemyFacingYaw=Math.atan2(p.x-e.x,p.z-e.z);
    const attack=world.enemyAttackTimer>0?Math.sin(clamp01(1-world.enemyAttackTimer/.52)*Math.PI):0;
@@ -413,11 +399,10 @@ export class GameRenderer{
     const partModel=joint?matMul(enemyModel,pivotRotation(joint.axis,joint.angle,joint.pivot)):enemyModel;
     this.draw(mesh,partModel,colors[name]??palette.primary,vp,{roughness:.3,metallic:.38});
    }
-  }else{
-   const ball=model(e.x,.48,e.z,.48,.48,.48);
-   this.draw(this.sphere,ball,e.color,vp,{roughness:.32,metallic:.28});
-   this.ballPanels.forEach((mesh,i)=>this.draw(mesh,ball,i%2?e.palette?.secondary??[1,.78,.18]:e.color,vp,{roughness:.26,metallic:.34}));
-  }
+  }else if(world.combat&&world.activeEnemyId===e.id){
+   const pal=e.palette??{primary:e.color,secondary:[1,.78,.18]};
+   this.drawSeasonOneOpenForm(e.species,e.x,e.z,Math.atan2(p.x-e.x,p.z-e.z),pal.primary,pal.secondary,vp,world.enemyAttackTimer>0?1:0,.78);
+  }else this.drawClosedBakuganBall(e.x,e.z,e.color,e.palette?.secondary??[1,.78,.18],vp);
  }
  gl.bindVertexArray(null);}
 }
