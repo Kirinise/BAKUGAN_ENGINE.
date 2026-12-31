@@ -1,4 +1,4 @@
-import { loadGLB } from "../engine/GLBLoader.js";
+import { parseGLB } from "../engine/GLBLoader.js";
 import { MechanicalRig } from "../engine/MechanicalRig.js";
 
 /**
@@ -121,7 +121,6 @@ export function validateBakuganModelPack(species, manifest, glb) {
 export async function loadBakuganModelPack(species, {
   baseUrl = "./assets/models/",
   fetchImpl = globalThis.fetch,
-  glbLoader = loadGLB
 } = {}) {
   const manifestUrl = getBakuganModelPackUrl(species, baseUrl);
   const response = await fetchImpl(manifestUrl);
@@ -129,8 +128,16 @@ export async function loadBakuganModelPack(species, {
     throw new Error(`[${species}] Model pack is not installed (${response.status}): ${manifestUrl}`);
   }
   const manifest = validateManifest(await response.json(), species);
-  const modelUrl = new URL(manifest.model, manifestUrl).toString();
-  const glb = await glbLoader(modelUrl);
+  const modelUrl = /^(https?:|blob:|data:)/i.test(manifest.model)
+    ? manifest.model
+    : manifest.model.startsWith("/")
+      ? manifest.model
+      : manifestUrl.slice(0, manifestUrl.lastIndexOf("/") + 1) + manifest.model;
+  const modelResponse = await fetchImpl(modelUrl);
+  if (!modelResponse.ok) {
+    throw new Error(`[${species}] Could not load model GLB (${modelResponse.status}): ${modelUrl}`);
+  }
+  const glb = parseGLB(await modelResponse.arrayBuffer());
   const validation = validateBakuganModelPack(species, manifest, glb);
 
   const rig = new MechanicalRig({ duration: manifest.openingDurationMs ?? 720 });
