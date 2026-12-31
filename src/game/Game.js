@@ -36,7 +36,7 @@ function spawnWave(){
  for(let i=0;i<count;i++){
   const point=exploreRoute[(routeStart+i*Math.max(1,Math.floor(exploreRoute.length/count)))%exploreRoute.length];
   const attribute=enemyAttributes[(currentWave+i-1)%enemyAttributes.length],colors=palette[attribute];
-  const roster=["Preyas","Gorem","Skyress","Tigrerra","Blade Tigrerra","Infinity Dragonoid"];const species=roster[(currentWave+i-1)%roster.length];
+  const roster=["Infinity Dragonoid","Tigrerra","Blade Tigrerra","Preyas","Gorem","Skyress","Reaper","Gargonoid","Serpenoid","Rattleoid","Falconeer","Siege","Robotallion","Mantris","Wormquake","Ravenoid","Centipoid","Fear Ripper","Saurus","Griffon","Juggernoid","Laserman","Tuskor","Hynoid","El Condor","Stinglash","Terrorclaw","Bee Striker","Limulus","Warius","Monarus","Harpus","Cycloid","Manion","Fourtress","Tentaclear","Sirenoid","Hydranoid","Delta Dragonoid","Dual Hydranoid","Naga","Wavern"];const species=roster[(currentWave+i-1)%roster.length];
   world.enemies.push({id:nextEnemyId++,x:point[0],z:point[1],level:enemyLevel,hp:enemyHp,maxHp:enemyHp,alive:true,species,attribute,palette:colors,color:colors.primary,mode:i%3===0?"hunter":"territorial",cooldown:0,attack:0,wave:currentWave});
  }
  setToast("WAVE "+currentWave+" · LV "+enemyLevel+" · "+count+" ENEMIES APPROACHING");
