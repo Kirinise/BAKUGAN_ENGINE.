@@ -4,7 +4,7 @@ const canvas=$("#game"),status=$("#status"),hp=$("#player-hp"),enemyHp=$("#enemy
 const levelLabel=$("#level-label"),xpLabel=$("#xp-label"),xpFill=$("#xp-fill"),evolutionOpen=$("#evolution-open"),evolutionPanel=$("#evolution-panel"),evolutionClose=$("#evolution-close"),evolutionCurrent=$("#evolution-current");
 const garage=$("#bakugan-select-panel"),garageOpen=$("#bakugan-select-open"),garageClose=$("#bakugan-select-close"),speciesSelect=$("#player-bakugan-select"),previewBall=$("#preview-ball"),previewOpen=$("#preview-open"),previewLabel=$("#garage-preview-label"),confirmBakugan=$("#confirm-bakugan");
 let chosenSpecies="Infinity Dragonoid",previewForm="ball";
-function updateGarage(){speciesSelect.value=chosenSpecies;previewBall.classList.toggle("active",previewForm==="ball");previewOpen.classList.toggle("active",previewForm==="open");previewLabel.textContent="Previewing "+chosenSpecies+" · "+(previewForm==="ball"?"Ball Form":"Open Form");world.playerSpecies=chosenSpecies;world.previewForm=previewForm;world.formOpen=previewForm==="open"?1:0;formOpen=world.formOpen;}
+function updateGarage(){speciesSelect.value=chosenSpecies;previewBall.classList.toggle("active",previewForm==="ball");previewOpen.classList.toggle("active",previewForm==="open");previewLabel.textContent="Previewing "+chosenSpecies+" · "+(previewForm==="ball"?"Ball Form":"Open Form");world.playerSpecies=chosenSpecies;world.previewForm=previewForm;world.formOpen=previewForm==="open"?1:0;formOpen=world.formOpen;if(previewRenderer){previewRenderer.resize();previewRenderer.renderPreview(world);}}
 garageOpen.addEventListener("click",()=>{updateGarage();garage.hidden=false;});
 garageClose.addEventListener("click",()=>{garage.hidden=true;});
 garage.addEventListener("click",e=>{if(e.target===garage)garage.hidden=true;});
@@ -13,6 +13,7 @@ previewBall.addEventListener("click",()=>{previewForm="ball";updateGarage();});
 previewOpen.addEventListener("click",()=>{previewForm="open";updateGarage();});
 confirmBakugan.addEventListener("click",()=>{world.playerSpecies=chosenSpecies;world.formOpen=previewForm==="open"?1:0;formOpen=world.formOpen;garage.hidden=true;setToast(chosenSpecies+" selected");});
 const renderer=new GameRenderer(canvas);
+const previewCanvas=$("#garage-preview-canvas"),previewRenderer=previewCanvas?new GameRenderer(previewCanvas):null;
 const palette={
  PYRUS:{primary:[.88,.18,.08],secondary:[1,.78,.10]},
  AQUOS:{primary:[.06,.40,.82],secondary:[.28,.88,1]},
@@ -27,7 +28,8 @@ const enemyAttributes=["VENTUS","AQUOS","DARKUS","HAOS","SUBTERRA","PYRUS"];
 let currentWave=0,waveSpawnTimer=0,nextEnemyId=0;
 function spawnWave(){
  currentWave++;
- const count=Math.min(3+Math.floor((currentWave-1)/2),6);\n const enemyLevel=Math.max(1,level+(currentWave-1)*3),enemyHp=150+enemyLevel*2.2;
+ const count=Math.min(3+Math.floor((currentWave-1)/2),6);
+ const enemyLevel=Math.max(1,level+(currentWave-1)*3),enemyHp=150+enemyLevel*2.2;
  const routeStart=(currentWave*7)%exploreRoute.length;
  for(let i=0;i<count;i++){
   const point=exploreRoute[(routeStart+i*Math.max(1,Math.floor(exploreRoute.length/count)))%exploreRoute.length];
@@ -84,7 +86,13 @@ function awardXp(amount){
  updateProgress();
  if(unlocked.length){
   const names=unlocked.map(s=>s.name).join(" → ");
-  if(unlocked.some(s=>s.level===120)){\n   world.currentMap="VESTROIA";\n   exploreRoute=[[-34,-16],[-30,-27],[-20,-34],[-7,-36],[8,-33],[23,-27],[34,-16],[37,-2],[32,13],[22,27],[8,35],[-8,36],[-23,29],[-34,17],[-38,2],[-32,-12],[-20,-19],[-5,-20],[10,-16],[23,-6],[27,8],[18,20],[2,24],[-14,19],[-24,7],[-22,-7],[-10,-13],[4,-10],[12,0],[7,10],[-5,12],[-13,4],[-8,-5],[2,-4]];\n   world.travelPath=exploreRoute;routeIndex=0;\n   setToast("NEW WORLD · VESTROIA");\n  }\n  evolutionCurrent.textContent="EVOLUTION CONFIRMED · "+currentEvolution().short;
+  if(unlocked.some(s=>s.level===120)){
+   world.currentMap="VESTROIA";
+   exploreRoute=[[-34,-16],[-30,-27],[-20,-34],[-7,-36],[8,-33],[23,-27],[34,-16],[37,-2],[32,13],[22,27],[8,35],[-8,36],[-23,29],[-34,17],[-38,2],[-32,-12],[-20,-19],[-5,-20],[10,-16],[23,-6],[27,8],[18,20],[2,24],[-14,19],[-24,7],[-22,-7],[-10,-13],[4,-10],[12,0],[7,10],[-5,12],[-13,4],[-8,-5],[2,-4]];
+   world.travelPath=exploreRoute;routeIndex=0;
+   setToast("NEW WORLD · VESTROIA");
+  }
+  evolutionCurrent.textContent="EVOLUTION CONFIRMED · "+currentEvolution().short;
   evolutionPanel.hidden=false;
   setToast("EVOLUTION CONFIRMED · "+names);
   toast.classList.add("evolution-toast");
@@ -122,7 +130,7 @@ function update(dt){const p=world.player;if(!combat&&!playerDown&&world.enemies.
  hp.style.width=p.hp+"%";if(combat&&activeEnemy)enemyHp.style.width=(activeEnemy.hp/activeEnemy.maxHp*100)+"%";playerAttackTimer=Math.max(0,playerAttackTimer-dt);enemyAttackTimer=Math.max(0,enemyAttackTimer-dt);combatElapsed=combat?combatElapsed+dt:0;formOpen=clamp(formOpen+(combat?dt/0.85:-dt/0.75),0,1);world.formOpen=formOpen;world.combatElapsed=combatElapsed;world.playerAttackTimer=playerAttackTimer;world.enemyAttackTimer=enemyAttackTimer;world.combatFormTime=combat?Math.max(0,(performance.now()-world.combatFormStarted)/1000):0;status.textContent=combat?"COMBAT · ATTACK ANIMATIONS":autoExplore?("FOLLOWING "+(world.currentMap==="VESTROIA"?"VESTROIA":"GREEN VALLEY")+" TRAIL"):("EXPLORING "+(world.currentMap==="VESTROIA"?"VESTROIA":"GREEN VALLEY"));skill.textContent=cardCooldowns[selectedCard]>0?cards[selectedCard].name+" · "+cardCooldowns[selectedCard].toFixed(1)+"s":cards[selectedCard].name+" READY";skill.disabled=cardCooldowns[selectedCard]>0;updateCardUI();
 }
 let renderFailed=false;
-function frame(now){if(renderFailed)return;try{const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);renderer.render(world);requestAnimationFrame(frame);}catch(error){renderFailed=true;status.textContent="RENDER ERROR";console.error("BAKUGAN ENGINE render failure",error);let panel=document.querySelector("#startup-error");if(!panel){panel=document.createElement("section");panel.id="startup-error";panel.style.cssText="position:absolute;z-index:30;left:14px;right:14px;top:42%;padding:16px;background:#101a22;color:white;border:2px solid #e66a56;border-radius:12px;font:14px/1.5 system-ui;overflow-wrap:anywhere";canvas.parentElement.append(panel);}panel.textContent="RENDER ERROR: "+(error?.message||String(error));}}
+function frame(now){if(renderFailed)return;try{const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);renderer.render(world);if(garage&&!garage.hidden&&previewRenderer)previewRenderer.renderPreview(world);requestAnimationFrame(frame);}catch(error){renderFailed=true;status.textContent="RENDER ERROR";console.error("BAKUGAN ENGINE render failure",error);let panel=document.querySelector("#startup-error");if(!panel){panel=document.createElement("section");panel.id="startup-error";panel.style.cssText="position:absolute;z-index:30;left:14px;right:14px;top:42%;padding:16px;background:#101a22;color:white;border:2px solid #e66a56;border-radius:12px;font:14px/1.5 system-ui;overflow-wrap:anywhere";canvas.parentElement.append(panel);}panel.textContent="RENDER ERROR: "+(error?.message||String(error));}}
 requestAnimationFrame(frame);
 function setMove(e){const r=joystick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,l=Math.hypot(dx,dy),m=Math.min(1,l/38);move={x:l?dx/l*m:0,y:l?-dy/l*m:0};stick.style.transform=`translate(${move.x*28}px,${-move.y*28}px)`;}
 joystick.addEventListener("pointerdown",e=>{joystick.setPointerCapture(e.pointerId);setMove(e);});joystick.addEventListener("pointermove",e=>{if(joystick.hasPointerCapture(e.pointerId))setMove(e);});const stopMove=()=>{move={x:0,y:0};stick.style.transform="translate(0,0)";};joystick.addEventListener("pointerup",stopMove);joystick.addEventListener("pointercancel",stopMove);
