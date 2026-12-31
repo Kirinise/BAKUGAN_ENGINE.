@@ -54,7 +54,7 @@ async function diagnose(error) {
 }
 
 if (status) status.textContent = "STARTING ENGINE";
-import("./game/Game.js?build=20261229-8").catch(diagnose);
+import("./game/BakuganOpenForm.js?build=20261231-openform-1").then(() => import("./game/Game.js?build=20261231-openform-1")).catch(diagnose);
 window.addEventListener("error", event => {
   if (status && status.textContent !== "ENGINE ERROR") status.textContent = "ENGINE ERROR";
   const detail = event.error || new Error(event.message + "\\nFile: " + event.filename + "\\nLine: " + event.lineno + ", column: " + event.colno);
