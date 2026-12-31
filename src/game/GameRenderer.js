@@ -260,6 +260,68 @@ export class GameRenderer{
  upload(p,n){const gl=this.gl,vao=gl.createVertexArray();gl.bindVertexArray(vao);for(const [data,name] of [[p,"aPosition"],[n,"aNormal"]]){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);const a=gl.getAttribLocation(this.program,name);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,0,0);}gl.bindVertexArray(null);return {vao,count:p.length/3};}
  resize(){const d=Math.min(window.devicePixelRatio||1,1.5),w=Math.max(1,Math.floor(this.canvas.clientWidth*d)),h=Math.max(1,Math.floor(this.canvas.clientHeight*d));this.canvas.width=w;this.canvas.height=h;if(this.fallback){this.ctx.setTransform(d,0,0,d,0,0);return;}const gl=this.gl;gl.viewport(0,0,w,h);this.proj=perspective(Math.PI/3,w/h,.1,180);}
  draw(mesh,mdl,color,vp,material={}){const gl=this.gl;gl.uniformMatrix4fv(this.loc.mvp,false,matMul(vp,mdl));gl.uniformMatrix4fv(this.loc.model,false,mdl);gl.uniform3f(this.loc.color,...color);gl.uniform1f(this.loc.roughness,material.roughness??.82);gl.uniform1f(this.loc.metallic,material.metallic??0);gl.uniform1f(this.loc.alpha,material.alpha??1);gl.bindVertexArray(mesh.vao);gl.drawArrays(gl.TRIANGLES,0,mesh.count);}
+ drawSeasonOneOpenForm(species,x,z,yaw,primary,secondary,vp,attack=0,scale=1){
+  const c=Math.cos(yaw),s=Math.sin(yaw);
+  const part=(lx,ly,lz,sx,sy,sz,color=primary,metal=.24)=>{
+   const wx=x+lx*c+lz*s,wz=z-lx*s+lz*c;
+   this.draw(this.sphere,model(wx,.02+ly*scale,wz,sx*scale,sy*scale,sz*scale),color,vp,{roughness:.34,metallic:metal});
+  };
+  const dark=[.12,.14,.18],metal=[.48,.53,.58],gold=[.92,.68,.18];
+  const wing=(side,color=secondary)=>{part(side*.67,1.02,-.02,.16,.58,.09,metal,.5);part(side*.98,1.22,-.04,.43,.42,.07,color,.32);part(side*1.17,.88,.02,.30,.22,.07,color,.32);};
+  const humanoid=(opts={})=>{
+   part(0,.78,0,.32,.43,.24,opts.body??primary,.38);
+   part(0,1.31,.02,.23,.25,.22,opts.head??primary,.32);
+   part(-.43,.78,0,.13,.38,.14,opts.limbs??metal,.45);part(.43,.78,0,.13,.38,.14,opts.limbs??metal,.45);
+   part(-.20,.27,.02,.15,.30,.17,opts.limbs??primary,.35);part(.20,.27,.02,.15,.30,.17,opts.limbs??primary,.35);
+   part(-.51,.39,.05,.12,.13,.15,opts.limbs??metal,.45);part(.51,.39,.05,.12,.13,.15,opts.limbs??metal,.45);
+   if(opts.wings){wing(-1);wing(1);}
+   if(opts.horns){part(-.13,1.59,0,.065,.22,.07,gold,.5);part(.13,1.59,0,.065,.22,.07,gold,.5);}
+   if(opts.tail){for(let i=0;i<4;i++)part(0,.42-i*.06,-.34-i*.22,.10,.10,.15,opts.tailColor??secondary,.35);}
+  };
+  const beast=()=>{
+   part(0,.63,0,.48,.34,.68,primary,.34);part(0,.96,.46,.30,.28,.30,primary,.32);
+   for(const side of [-1,1]){part(side*.34,.28,.36,.13,.28,.14,secondary,.3);part(side*.34,.28,-.38,.13,.28,.14,secondary,.3);}
+   part(0,.98,.70,.08,.07,.08,gold,.5);
+  };
+  const bird=()=>{
+   part(0,.78,0,.30,.38,.28,primary,.32);part(0,1.18,.12,.23,.22,.22,primary,.32);
+   wing(-1);wing(1);part(0,1.12,.40,.08,.08,.28,gold,.45);
+   part(-.18,.28,0,.09,.28,.09,metal,.45);part(.18,.28,0,.09,.28,.09,metal,.45);
+   part(0,.62,-.54,.12,.12,.40,secondary,.3);
+  };
+  const serpent=()=>{
+   for(let i=0;i<7;i++){const a=i/6*Math.PI*1.45;part(Math.sin(a)*.40,.38+i*.055,Math.cos(a)*.34,.16,.16,.22-i*.012,primary,.3);}
+   part(0,.92,.72,.24,.20,.30,primary,.32);part(-.12,.98,.92,.045,.045,.04,gold,.5);part(.12,.98,.92,.045,.045,.04,gold,.5);
+   part(0,.22,-.48,.12,.12,.20,secondary,.3);
+  };
+  const insect=()=>{
+   part(0,.70,0,.30,.42,.25,primary,.48);part(0,1.13,.14,.22,.20,.20,secondary,.4);
+   for(const side of [-1,1]){part(side*.50,.82,.08,.36,.09,.10,metal,.55);part(side*.68,.48,.10,.34,.07,.08,primary,.45);part(side*.42,.26,-.12,.10,.28,.10,metal,.55);}
+   part(0,1.43,.22,.05,.24,.05,gold,.5);
+  };
+  const aquatic=()=>{
+   part(0,.70,0,.32,.48,.24,primary,.3);part(0,1.22,.10,.25,.23,.22,secondary,.32);
+   for(const side of [-1,1]){part(side*.48,.74,0,.30,.12,.08,secondary,.3);part(side*.32,.24,-.05,.11,.25,.11,metal,.45);}
+   part(0,.68,-.52,.12,.16,.35,secondary,.3);
+  };
+  const robot=()=>{
+   humanoid({limbs:metal,body:primary,head:secondary});
+   part(0,.78,.26,.24,.22,.06,gold,.65);
+   part(-.34,1.02,.04,.12,.12,.12,metal,.65);part(.34,1.02,.04,.12,.12,.12,metal,.65);
+  };
+  const birdNames=["Skyress","Falconeer","Ravenoid","Griffon","El Condor","Harpus","Monarus"];
+  const serpentNames=["Serpenoid","Wormquake"];
+  const insectNames=["Mantris","Stinglash","Bee Striker","Centipoid","Limulus","Terrorclaw"];
+  const aquaticNames=["Preyas","Sirenoid","Tentaclear"];
+  const robotNames=["Robotallion","Siege","Laserman","Fourtress"];
+  if(species==="Serpenoid"||species==="Wormquake")serpent();
+  else if(birdNames.includes(species))bird();
+  else if(insectNames.includes(species))insect();
+  else if(aquaticNames.includes(species))aquatic();
+  else if(robotNames.includes(species))robot();
+  else if(["Tigrerra","Blade Tigrerra","Tuskor","Saurus","Juggernoid","Manion"].includes(species))beast();
+  else humanoid({wings:["Reaper","Gargonoid","Ravenoid","Fear Ripper","Hynoid"].includes(species),horns:["Reaper","Gargonoid","Hydranoid","Dual Hydranoid","Naga","Cycloid","Saurus"].includes(species),tail:["Dragonoid","Infinity Dragonoid","Delta Dragonoid","Hydranoid","Dual Hydranoid","Naga","Gorem","Gargonoid"].includes(species)});
+ }
  renderPreview(world){
   if(this.fallback){const ctx=this.ctx,d=Math.min(window.devicePixelRatio||1,1.5),w=this.canvas.width/d,h=this.canvas.height/d;ctx.clearRect(0,0,w,h);ctx.fillStyle="#102331";ctx.fillRect(0,0,w,h);ctx.save();ctx.translate(w/2,h*.56);ctx.scale(Math.min(w,h)/240,Math.min(w,h)/240);const ball=!world.formOpen;ctx.fillStyle=world.attributeColor?"rgb("+world.attributeColor.map(v=>Math.round(v*255)).join(",")+")":"#e54b27";ctx.strokeStyle="#d6e5ed";ctx.lineWidth=3;if(ball){ctx.beginPath();ctx.arc(0,0,66,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.strokeStyle="#e9b65e";ctx.beginPath();ctx.arc(0,0,68,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.moveTo(-50,-42);ctx.lineTo(50,42);ctx.moveTo(50,-42);ctx.lineTo(-50,42);ctx.stroke();}else{ctx.fillRect(-28,-28,56,70);ctx.beginPath();ctx.moveTo(-25,-20);ctx.lineTo(-70,-70);ctx.lineTo(-95,-48);ctx.lineTo(-55,4);ctx.closePath();ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(25,-20);ctx.lineTo(70,-70);ctx.lineTo(95,-48);ctx.lineTo(55,4);ctx.closePath();ctx.fill();ctx.stroke();ctx.beginPath();ctx.arc(0,-50,28,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillRect(-55,38,28,40);ctx.fillRect(27,38,28,40);}ctx.restore();ctx.fillStyle="#fff";ctx.font="bold 12px system-ui";ctx.textAlign="center";ctx.fillText(world.playerSpecies+" · "+(world.formOpen?"OPEN FORM":"BALL FORM"),w/2,20);return;}
   const gl=this.gl,w=this.canvas.width,h=this.canvas.height;gl.viewport(0,0,w,h);gl.clearColor(.035,.075,.11,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(this.program);gl.uniform3f(this.loc.light,-.35,.85,.4);gl.uniform3f(this.loc.fog,.035,.075,.11);
