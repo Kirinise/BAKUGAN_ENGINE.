@@ -14,7 +14,6 @@ previewBall.addEventListener("click",()=>{previewForm="ball";updateGarage();});
 previewOpen.addEventListener("click",()=>{previewForm="open";updateGarage();});
 confirmBakugan.addEventListener("click",()=>{world.playerSpecies=chosenSpecies;world.formOpen=previewForm==="open"?1:0;formOpen=world.formOpen;garage.hidden=true;setToast(chosenSpecies+" selected");});
 const renderer=new GameRenderer(canvas);
-const previewCanvas=$("#garage-preview-canvas"),previewRenderer=previewCanvas?new GameRenderer(previewCanvas):null;
 const startPreviewCanvas=$("#start-preview-canvas"),startPreviewRenderer=startPreviewCanvas?new GameRenderer(startPreviewCanvas):null;
 const startPreviewBall=$("#start-preview-ball"),startPreviewOpen=$("#start-preview-open");
 const palette={
