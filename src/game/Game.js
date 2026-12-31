@@ -2,6 +2,7 @@ import { GameRenderer } from "./GameRenderer.js";
 const $=s=>document.querySelector(s);
 const canvas=$("#game"),status=$("#status"),hp=$("#player-hp"),enemyHp=$("#enemy-hp"),enemyName=$("#enemy-name"),combatTag=$("#combat-tag"),autoToggle=$("#auto-abilities"),exploreToggle=$("#auto-explore"),skill=$("#skill"),toast=$("#toast"),joystick=$("#joystick"),stick=$("#stick");
 const levelLabel=$("#level-label"),xpLabel=$("#xp-label"),xpFill=$("#xp-fill"),evolutionOpen=$("#evolution-open"),evolutionPanel=$("#evolution-panel"),evolutionClose=$("#evolution-close"),evolutionCurrent=$("#evolution-current");
+const startScreen=$("#character-start"),slotGrid=$("#character-slots"),startSpecies=$("#start-species"),startAttribute=$("#start-attribute"),slotStatus=$("#slot-status"),enterCharacter=$("#character-enter"),deleteCharacter=$("#character-delete"),attributeSelect=$("#attribute");
 const garage=$("#bakugan-select-panel"),garageOpen=$("#bakugan-select-open"),garageClose=$("#bakugan-select-close"),speciesSelect=$("#player-bakugan-select"),previewBall=$("#preview-ball"),previewOpen=$("#preview-open"),previewLabel=$("#garage-preview-label"),confirmBakugan=$("#confirm-bakugan");
 let chosenSpecies="Infinity Dragonoid",previewForm="ball";
 function updateGarage(){speciesSelect.value=chosenSpecies;previewBall.classList.toggle("active",previewForm==="ball");previewOpen.classList.toggle("active",previewForm==="open");previewLabel.textContent="Previewing "+chosenSpecies+" · "+(previewForm==="ball"?"Ball Form":"Open Form");world.playerSpecies=chosenSpecies;world.previewForm=previewForm;world.formOpen=previewForm==="open"?1:0;formOpen=world.formOpen;if(previewRenderer){previewRenderer.resize();previewRenderer.renderPreview(world);}}
@@ -72,6 +73,36 @@ const EVOLUTION_STAGES=[
 function currentEvolution(){let stage=EVOLUTION_STAGES[0];for(const s of EVOLUTION_STAGES)if(level>=s.level)stage=s;return stage;}
 function nextEvolution(){return EVOLUTION_STAGES.find(s=>s.level>level)??null;}
 function xpNeeded(){return 100+level*25;}
+const SAVE_KEY="bakugan-engine-character-slots-v1",MAX_CHARACTER_SLOTS=6;
+let characterSlots=loadCharacterSlots(),selectedSlot=0,selectedSavedCharacter=false,gameEntered=false;
+function loadCharacterSlots(){try{const data=JSON.parse(localStorage.getItem(SAVE_KEY)||"[]");return Array.from({length:MAX_CHARACTER_SLOTS},(_,i)=>data[i]??null);}catch{return Array(MAX_CHARACTER_SLOTS).fill(null);}}
+function persistSlots(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(characterSlots));}catch{slotStatus.textContent="Save failed: browser storage is unavailable.";}}
+function renderCharacterSlots(){
+ slotGrid.innerHTML="";
+ characterSlots.forEach((entry,i)=>{const b=document.createElement("button");b.type="button";b.className="character-slot"+(selectedSlot===i?" selected":"");b.innerHTML=entry?"<b>Slot "+(i+1)+" · "+entry.species+"</b><small>LV "+entry.level+" · "+entry.attribute+"</small>":"<b>Slot "+(i+1)+" · EMPTY</b><small>Create a new Bakugan</small>";b.addEventListener("click",()=>selectCharacterSlot(i));slotGrid.append(b);});
+ deleteCharacter.disabled=!characterSlots[selectedSlot];enterCharacter.disabled=!!characterSlots[selectedSlot]&&!selectedSavedCharacter;enterCharacter.textContent=characterSlots[selectedSlot]?"LOAD CHARACTER":"CREATE CHARACTER";
+}
+function selectCharacterSlot(i){
+ selectedSlot=i;const entry=characterSlots[i];selectedSavedCharacter=!!entry;
+ if(entry){startSpecies.value=entry.species;startAttribute.value=entry.attribute;slotStatus.textContent="Saved character selected · LV "+entry.level+". Press LOAD CHARACTER to continue.";}
+ else slotStatus.textContent="Empty slot selected. Choose species and attribute, then create your character.";
+ renderCharacterSlots();
+}
+function saveCurrentCharacter(){
+ if(!gameEntered)return;
+ characterSlots[selectedSlot]={species:world.playerSpecies??"Infinity Dragonoid",attribute:world.attribute??"PYRUS",level,xp,map:world.currentMap??"GREEN VALLEY"};
+ persistSlots();
+}
+function enterWorld(entry=null){
+ if(entry){chosenSpecies=entry.species;world.attribute=entry.attribute;level=entry.level??1;xp=entry.xp??0;world.currentMap=entry.map??"GREEN VALLEY";}
+ else{chosenSpecies=startSpecies.value;world.attribute=startAttribute.value;level=1;xp=0;world.currentMap="GREEN VALLEY";}
+ const colors=palette[world.attribute]??palette.PYRUS;world.attributeColor=colors.primary;world.secondaryAttributeColor=colors.secondary;world.playerSpecies=chosenSpecies;world.formOpen=0;formOpen=0;attributeSelect.value=world.attribute;updateProgress();gameEntered=true;startScreen.hidden=true;saveCurrentCharacter();setToast("WELCOME · "+chosenSpecies+" · "+world.attribute);
+}
+enterCharacter.addEventListener("click",()=>{const entry=characterSlots[selectedSlot];if(entry){if(!selectedSavedCharacter)return;enterWorld(entry);}else{characterSlots[selectedSlot]={species:startSpecies.value,attribute:startAttribute.value,level:1,xp:0,map:"GREEN VALLEY"};persistSlots();enterWorld(characterSlots[selectedSlot]);renderCharacterSlots();}});
+deleteCharacter.addEventListener("click",()=>{if(!characterSlots[selectedSlot])return;if(!window.confirm("Permanently delete this character from this device?"))return;characterSlots[selectedSlot]=null;persistSlots();selectedSavedCharacter=false;slotStatus.textContent="Character deleted. The slot is now empty.";renderCharacterSlots();});
+startSpecies.addEventListener("change",()=>{selectedSavedCharacter=false;renderCharacterSlots();});
+startAttribute.addEventListener("change",()=>{selectedSavedCharacter=false;renderCharacterSlots();});
+renderCharacterSlots();selectCharacterSlot(0);
 function updateProgress(){levelLabel.textContent="LV "+level;xpLabel.textContent=xp+" / "+xpNeeded()+" XP";xpFill.style.width=(xp/xpNeeded()*100)+"%";const stage=currentEvolution(),next=nextEvolution();evolutionCurrent.textContent="CURRENT FORM · "+stage.short+(next?" · NEXT "+next.name+" AT LV "+next.level:" · FINAL EVOLUTION");}
 const TEMP_XP_MULTIPLIER=1000; // Temporary evolution-testing boost; restore to 1 after testing.
 function awardXp(amount){
@@ -83,7 +114,7 @@ function awardXp(amount){
   if(stage&&stage.level>1)unlocked.push(stage);
  }
  if(level>=240)xp=0;
- updateProgress();
+ updateProgress();saveCurrentCharacter();
  if(unlocked.length){
   const names=unlocked.map(s=>s.name).join(" → ");
   if(unlocked.some(s=>s.level===120)){
@@ -142,6 +173,7 @@ skill.addEventListener("click",()=>{const {enemy,distance}=nearest();if(selected
 document.querySelectorAll(".card-slot").forEach((el,i)=>el.addEventListener("click",()=>{selectedCard=i;updateCardUI();skill.textContent=cards[i].name+(cardCooldowns[i]>0?" · "+cardCooldowns[i].toFixed(1)+"s":" READY");}));
 evolutionOpen.addEventListener("click",()=>{evolutionPanel.hidden=false;});
 evolutionClose.addEventListener("click",()=>{evolutionPanel.hidden=true;});
+attributeSelect.addEventListener("change",()=>{const a=attributeSelect.value;world.attribute=a;world.attributeColor=palette[a].primary;world.secondaryAttributeColor=palette[a].secondary;saveCurrentCharacter();});
 evolutionPanel.addEventListener("click",e=>{if(e.target===evolutionPanel)evolutionPanel.hidden=true;});
 updateProgress();updateCardUI();
 $("#attribute").addEventListener("change",e=>{world.attribute=e.target.value;world.attributeColor=palette[e.target.value].primary;world.secondaryAttributeColor=palette[e.target.value].secondary;setToast(e.target.value+" attribute selected");});
